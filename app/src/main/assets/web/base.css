@@ -10,7 +10,7 @@ button,input{font:inherit;color:inherit}
 /* logo: Karaoke TV Family & Friends, ukurannya mengikuti font-size induk */
 .logo{line-height:1;white-space:nowrap}
 .logo b,.logo i{font-family:Damion,cursive;font-weight:400;font-style:normal;font-variation-settings:normal;letter-spacing:0;color:var(--acc)}
-.logo b{font-family:Limelight,serif;font-size:1.62em;line-height:.9;margin-left:.1em}
+.logo b{font-family:Limelight,serif;font-size:1.62em;line-height:.9;margin-left:-.075em}
 .logo i{display:block;font-size:.88em;margin-top:.12em}
 .mut{color:var(--mut)}
 .clip{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

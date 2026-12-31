@@ -36,6 +36,9 @@ Update: 31 Des 2026. Status: versi pertama selesai dibangun, lolos uji otomatis 
 - Judul yang tidak muat otomatis jadi teks berjalan di TV dan HP; nomor versi tampil di layar awal TV dan tab Tema di HP (versi 1.12)
 - Ganti TV: pasang APK yang sama, isi ulang API key (tersimpan per TV), pindai QR baru. Minimal Android 8
 
+- TV = Xiaomi Mi TV Q1 75 (MiTV-MOOQ1), Android 10, MediaTek MT9611. Hasil 1.21: 173 ms (WiFi 4, proses 41, TV 128). Antrean aplikasi di TV hanya 18 ms dan jalur cepat sudah diberikan; sekitar 110 ms ada di pemroses suara TV, tidak bisa dihapus dari aplikasi. Uji jalur: M+ 140, G+ 151, M 197, G 197
+- Jalan berikutnya: (1) matikan Dolby/DTS dan Digital Output Delay di TV, (2) soundbar lewat colokan 3,5 mm TV (bukan Bluetooth), (3) kalau 1.22 menunjukkan mmap 2 atau 3, buat keluaran AAudio native
+- Versi 1.22: rincian suara menampilkan keluaran yang aktif dan dukungan mmap
 - Versi 1.21:
   - Hasil 1.20 di TV asli: 193 ms (WiFi 3, proses 37, TV 153) lewat iPhone dengan jalur cepat; port pindah ke 8444, jadi dugaan 8443 terpakai benar. Soundbar tidak dipakai
   - TV menguji 4 jalur keluaran suara saat aplikasi dibuka (M+, G+, M, G) dan memakai yang delay-nya terpendek; antrean memendek sendiri. Rincian (merek TV, jalur, antre, uji) tampil kecil di bawah angka delay pada tab Mic

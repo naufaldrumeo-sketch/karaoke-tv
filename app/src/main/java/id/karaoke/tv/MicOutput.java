@@ -2,12 +2,16 @@ package id.karaoke.tv;
 
 import android.content.Context;
 import android.media.AudioAttributes;
+import android.media.AudioDeviceInfo;
 import android.media.AudioFormat;
 import android.media.AudioManager;
 import android.media.AudioTimestamp;
 import android.media.AudioTrack;
 import android.os.Build;
 import android.os.Process;
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
 
 /** Memutar hasil Mixer lewat jalur suara latensi rendah milik Android. */
 final class MicOutput extends Thread {
@@ -45,6 +49,35 @@ final class MicOutput extends Thread {
     private static final String[] NAMES = {"M+", "G+", "M", "G"};
     private int route;
     private String tried = "";
+    /** Mode suara langsung Android (AAudio MMAP): 2 atau 3 berarti TV mendukung. */
+    private final String mmap = property("aaudio.mmap_policy") + "/" + property("aaudio.mmap_exclusive_policy");
+
+    private static String property(String name) {
+        try (BufferedReader r = new BufferedReader(new InputStreamReader(
+                Runtime.getRuntime().exec(new String[]{"getprop", name}).getInputStream()))) {
+            String v = r.readLine();
+            return v == null || v.isEmpty() ? "-" : v;
+        } catch (IOException e) {
+            return "?";
+        }
+    }
+
+    private static String device(AudioDeviceInfo d) {
+        if (d == null) return "?";
+        switch (d.getType()) {
+            case AudioDeviceInfo.TYPE_BUILTIN_SPEAKER: return "speaker TV";
+            case AudioDeviceInfo.TYPE_WIRED_HEADPHONES:
+            case AudioDeviceInfo.TYPE_WIRED_HEADSET:
+            case AudioDeviceInfo.TYPE_LINE_ANALOG: return "colokan 3,5 mm";
+            case AudioDeviceInfo.TYPE_LINE_DIGITAL: return "optik";
+            case AudioDeviceInfo.TYPE_HDMI:
+            case AudioDeviceInfo.TYPE_HDMI_ARC: return "HDMI";
+            case AudioDeviceInfo.TYPE_USB_DEVICE:
+            case AudioDeviceInfo.TYPE_USB_HEADSET: return "USB";
+            case AudioDeviceInfo.TYPE_BLUETOOTH_A2DP: return "Bluetooth";
+            default: return "keluaran " + d.getType();
+        }
+    }
 
     @Override public void run() {
         Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO);
@@ -143,7 +176,7 @@ final class MicOutput extends Thread {
                 mixer.outputInfo = Build.MANUFACTURER + " " + Build.MODEL + " A" + Build.VERSION.RELEASE + ", " + NAMES[way]
                         + (track.getPerformanceMode() == AudioTrack.PERFORMANCE_MODE_LOW_LATENCY ? " cepat" : " biasa")
                         + ", antre " + track.getBufferSizeInFrames() * 1000 / rate + " ms, " + burst + "/" + rate
-                        + ", putus " + now + ", uji " + tried;
+                        + ", putus " + now + ", uji " + tried + ", ke " + device(track.getRoutedDevice()) + ", mmap " + mmap;
             }
         } finally {
             track.release();

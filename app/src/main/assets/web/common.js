@@ -13,6 +13,20 @@ function el(tag, props, ...kids) {
   return n;
 }
 
+const ICONS = {
+  play: '<path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/>',
+  pause: '<path d="M8.5 6v12M15.5 6v12" stroke-width="3.4"/>',
+  skip: '<path d="M6 6v12l9-6z" fill="currentColor"/><path d="M18 6v12" stroke-width="2.6"/>',
+  again: '<path d="M5.5 12a6.5 6.5 0 1 0 2.2-4.9M8 3.5v4h4" stroke-width="2"/>',
+  stop: '<path d="M7 7h10v10H7z" fill="currentColor"/>',
+  find: '<circle cx="10.5" cy="10.5" r="5.5" stroke-width="2"/><path d="M15 15l4.5 4.5" stroke-width="2"/>'
+};
+function icon(name) {
+  const t = document.createElement('template');
+  t.innerHTML = `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">${ICONS[name]}</svg>`;
+  return t.content.firstChild;
+}
+
 const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* penyimpanan mati: lanjut tanpa menyimpan */ } }

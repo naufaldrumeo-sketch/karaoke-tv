@@ -1,6 +1,6 @@
 # Karaoke TV: catatan diskusi
 
-Update: 31 Des 2026. Status: versi pertama selesai dibangun, lolos uji otomatis di browser, BELUM diuji di TV dan HP asli.
+Update: 31 Des 2026. Status: versi pertama selesai dibangun, lolos uji otomatis di browser, sudah jalan di TV asli dengan HP Android, delay mic sedang diperbaiki.
 
 ## Keputusan user
 - Untuk pribadi/keluarga. TV Android/Google TV, HP campur Android dan iPhone
@@ -21,6 +21,8 @@ Update: 31 Des 2026. Status: versi pertama selesai dibangun, lolos uji otomatis 
 - HP menyambung sendiri kalau terputus; perkiraan delay tampil di tab Mic
 - TV mengecek versi baru di GitHub Releases, panah bawah untuk memasang
 - Volume mic dan volume musik terpisah (permintaan user, versi 1.8): slider Mic dan Musik di tab Mic, atau panah atas/bawah di remote untuk musik. Bawaan musik 60, mic 75; mic di atas 75 dikuatkan sampai 4x
+- Menu pemutar (versi 1.9): OK di remote saat lagu jalan membuka Jeda, Lewati, Ulangi, Stop, Cari lagu. Di HP ada di tab Mic (jeda, lewati) dan Antrean. Stop tidak menghapus antrean
+- Ornamen tema dan bingkai video di layar bernyanyi, cari, dan HP (versi 1.9)
 
 ## Teknis
 - Satu APK Java tanpa pustaka tambahan: WebView + server kecil. HTTPS 8443 untuk HP, HTTP 8080 khusus localhost untuk halaman TV
@@ -34,12 +36,12 @@ Update: 31 Des 2026. Status: versi pertama selesai dibangun, lolos uji otomatis 
 
 ## Hasil uji di TV asli
 - 31 Des 2026, versi 1.x di layar ASUS: tampilan ter-zoom (WebView melaporkan innerWidth 1920 padahal layar 960). Diperbaiki di versi 1.3
+- Versi 1.8 di TV asli: tampilan pas, video YouTube jalan, mic masuk tapi terasa delay. Diukur di simulasi: jalur aplikasi sekitar 60 ms sebelum keluar ke speaker. Versi 1.9: WiFi lock latensi rendah, buffer suara terkecil, compressor 6 ms diganti, preset bawaan Asli, rincian delay (WiFi/proses/TV) tampil di tab Mic. Hasil di TV asli belum diketahui
+- Kalau masih telat: pertimbangkan mesin suara native Android sebagai pengganti Web Audio
 - Ikon baru sejak 1.3: banner dan ikon adaptif, mikrofon emas di tirai beludru
 
 ## Belum dipastikan (perlu uji di perangkat asli)
-- Delay suara sebenarnya di TV
 - Izin mic di Safari iPhone dengan sertifikat buatan sendiri
-- Pemutaran YouTube di WebView TV, termasuk iklan
 - Dengung kalau mic dekat speaker TV
 
 ## Langkah berikutnya

@@ -8,6 +8,7 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageInstaller;
 import android.net.Uri;
+import android.net.wifi.WifiManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
@@ -33,6 +34,7 @@ public final class MainActivity extends Activity implements Server.Host {
     private WebView web;
     private Server server;
     private SharedPreferences prefs;
+    private WifiManager.WifiLock wifi;
     private volatile boolean installing;
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -40,6 +42,13 @@ public final class MainActivity extends Activity implements Server.Host {
         super.onCreate(state);
         prefs = getSharedPreferences("karaoke", MODE_PRIVATE);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        // Tanpa ini WiFi TV tidur sebentar-sebentar dan suara mic datang bergerombol (delay naik)
+        WifiManager manager = (WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE);
+        if (manager != null) {
+            wifi = manager.createWifiLock(Build.VERSION.SDK_INT >= 29 ? WifiManager.WIFI_MODE_FULL_LOW_LATENCY
+                    : WifiManager.WIFI_MODE_FULL_HIGH_PERF, "karaoke:mic");
+            wifi.acquire();
+        }
         server = new Server(this, LOCAL_PORT, LAN_PORT);
         try {
             server.start();
@@ -110,6 +119,7 @@ public final class MainActivity extends Activity implements Server.Host {
     }
 
     @Override protected void onDestroy() {
+        if (wifi != null && wifi.isHeld()) wifi.release();
         server.stop();
         web.destroy();
         super.onDestroy();

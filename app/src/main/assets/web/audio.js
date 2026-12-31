@@ -1,10 +1,13 @@
 'use strict';
 /** Pencampur suara: tiap HP punya jalur efek sendiri, gema (reverb) dipakai bersama agar ringan. */
 const Mixer = (() => {
-  const ctx = new AudioContext({ latencyHint: 'interactive' });
+  const ctx = new AudioContext({ latencyHint: 0, sampleRate: 48000 });
   const gain = (v = 1) => new GainNode(ctx, { gain: v });
-  const master = new DynamicsCompressorNode(ctx, { threshold: -14, knee: 10, ratio: 6, attack: 0.003, release: 0.15 });
-  master.connect(ctx.destination);
+  // Pembatas suara tanpa jeda (compressor bawaan menambah 6 ms)
+  const curve = Float32Array.from({ length: 2049 }, (_, i) => { const x = (i / 1024 - 1) * 4; return Math.tanh(x); });
+  const master = new GainNode(ctx, { gain: 0.25 }), limit = new WaveShaperNode(ctx, { curve });
+  master.connect(limit);
+  limit.connect(ctx.destination);
 
   const room = new ConvolverNode(ctx, { buffer: impulse(1.8) });
   room.connect(master);

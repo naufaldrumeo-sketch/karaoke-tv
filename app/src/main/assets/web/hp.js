@@ -8,11 +8,11 @@ const PRESETS = {
   Radio: { echo: 10, delay: 15, gema: 5, bass: 15, treble: 80 },
   Robot: { echo: 30, delay: 10, gema: 20, bass: 60, treble: 45 }
 };
-const me = Object.assign({ cid: Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join(''), name: '', color: 0, fx: { preset: 'Studio', volume: 75, ...PRESETS.Studio } }, store.get('me', {}));
+const me = Object.assign({ cid: Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join(''), name: '', color: 0, fx: { preset: 'Asli', volume: 75, ...PRESETS.Asli } }, store.get('me', {}));
 const save = () => store.set('me', me);
 let code = /^#\d{4}$/.test(location.hash) ? location.hash.slice(1) : store.get('code', '');
 let S = { now: null, queue: [], playing: false, theme: 'beludru', music: 60, p: 0 };
-let tab = 'mic', micOn = true, stream = null, pc = null, dc = null, online = false, inside = false, latency = 0, results = [], retry = 0, wake = null;
+let tab = 'mic', micOn = true, stream = null, pc = null, dc = null, online = false, inside = false, latency = null, results = [], retry = 0, wake = null;
 
 const head = () => ({ 'X-Kode': code });
 const send = (m) => { if (dc && dc.readyState === 'open') dc.send(JSON.stringify(m)); else say('Belum tersambung ke TV.'); };
@@ -39,7 +39,7 @@ function fail(text) { $('err').textContent = text; $('err').hidden = !text; }
 async function getMic() {
   if (!navigator.mediaDevices) throw new Error('Browser ini tidak mengizinkan mikrofon. Buka lewat Chrome (Android) atau Safari (iPhone).');
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } });
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1, sampleRate: 48000, latency: { ideal: 0.01 } } });
   } catch (e) {
     throw new Error(e.name === 'NotAllowedError' ? 'Izin mikrofon ditolak. Buka pengaturan situs di browser, izinkan Mikrofon, lalu coba lagi.' : 'Mikrofon tidak bisa dipakai. Tutup aplikasi lain yang memakai mikrofon, lalu coba lagi.');
   }
@@ -122,7 +122,7 @@ async function reconnect() {
 function receive(m) {
   if (m.t === 'state') { S = m; render(); }
   if (m.t === 'msg') say(m.text, 6000);
-  if (m.t === 'lat') { latency = m.ms; S.p = m.p; renderMic(); $('a-now').style.setProperty('--p', S.p + '%'); }
+  if (m.t === 'lat') { latency = m.d; S.p = m.p; renderMic(); $('a-now').style.setProperty('--p', S.p + '%'); }
 }
 
 async function keepAwake() {
@@ -147,9 +147,13 @@ function render() {
 function renderMic() {
   $('m-now').textContent = S.now ? S.now.title : 'Halo, ' + me.name;
   $('m-sub').textContent = S.now ? S.now.sub : 'Belum ada lagu diputar';
+  $('m-play').hidden = $('m-skip').hidden = !S.now;
+  $('m-play').replaceChildren(icon(S.playing ? 'pause' : 'play'));
+  $('m-play').setAttribute('aria-label', S.playing ? 'Jeda' : 'Lanjutkan');
   $('orb').setAttribute('aria-pressed', String(!!stream && micOn));
   $('m-title').textContent = !online ? 'Terputus' : !stream ? 'Tanpa mic' : micOn ? 'Mic nyala' : 'Mic mati';
-  $('m-hint').textContent = !online ? 'Menyambung lagi ke TV…' : !stream ? 'Ketuk untuk memakai mic' : micOn ? 'Ketuk untuk mematikan' + (latency ? `. Delay sekitar ${latency} ms` : '') : 'Ketuk untuk menyalakan';
+  $('m-hint').textContent = !online ? 'Menyambung lagi ke TV…' : !stream ? 'Ketuk untuk memakai mic' : micOn ? 'Ketuk untuk mematikan' : 'Ketuk untuk menyalakan';
+  $('m-lat').textContent = online && stream && latency ? `Delay ${latency[0] + latency[1] + latency[2]} ms: WiFi ${latency[0]}, proses ${latency[1]}, TV ${latency[2]}` : '';
 }
 
 $('orb').onclick = async () => {
@@ -264,8 +268,10 @@ function renderQueue() {
   $('a-lbl').textContent = S.now ? 'Sedang diputar di TV' : 'Belum ada lagu diputar';
   $('a-now').textContent = S.now ? S.now.title : '';
   $('a-now').style.setProperty('--p', S.p + '%');
-  $('a-btn').hidden = !S.now;
-  $('b-play').textContent = S.playing ? 'Jeda' : 'Lanjutkan';
+  $('a-btn').hidden = !S.now && !S.queue.length;
+  $('b-again').hidden = $('b-skip').hidden = $('b-stop').hidden = !S.now;
+  $('b-play').style.gridColumn = S.now ? '' : '1/-1';
+  $('b-play').textContent = !S.now ? 'Putar antrean' : S.playing ? 'Jeda' : 'Lanjut';
   syncMusic();
   $('a-q').textContent = S.queue.length ? 'Berikutnya' : 'Antrean kosong. Buka Cari lagu untuk menambah.';
   $('antre').replaceChildren(...S.queue.map((s) => el('div', { class: 'row' },
@@ -274,6 +280,9 @@ function renderQueue() {
 }
 $('b-play').onclick = () => send({ t: 'play' });
 $('b-again').onclick = () => send({ t: 'again' });
-$('b-skip').onclick = () => send({ t: 'skip' });
+$('m-play').onclick = () => send({ t: 'play' });
+$('b-skip').onclick = $('m-skip').onclick = () => send({ t: 'skip' });
+$('b-stop').onclick = () => send({ t: 'stop' });
+$('m-skip').append(icon('skip'));
 musicSlider('music');
 $('keluar').onclick = () => { inside = false; send({ t: 'bye' }); setTimeout(() => location.reload(), 200); };

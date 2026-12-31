@@ -5,6 +5,7 @@ const MAX_PEERS = 8;
 const S = { now: null, queue: [], playing: false, theme: store.get('theme', 'beludru'), music: store.get('music', 60) };
 const cari = { open: false, q: '', zone: 'keys', x: 0, y: 0, i: 0, list: [], note: '' };
 const peers = new Map();
+const menu = { open: false, i: 0 };
 let info = null, release = null, seq = 0, progress = 0;
 
 // ---------- layar ----------
@@ -46,13 +47,15 @@ function render() {
   $('cari').hidden = !cari.open;
 
   const people = [...peers.values()].filter((p) => p.ready);
-  $('siap').textContent = people.length ? 'Tekan OK di remote untuk cari lagu. Sudah bergabung:' : 'Belum ada HP yang bergabung. Tekan OK untuk cari lagu dengan remote.';
+  $('siap').textContent = S.queue.length ? `${S.queue.length} lagu di antrean. Tekan panah atas untuk memutar, OK untuk cari lagu.` : people.length ? 'Tekan OK di remote untuk cari lagu. Sudah bergabung:' : 'Belum ada HP yang bergabung. Tekan OK untuk cari lagu dengan remote.';
   $('names').replaceChildren(...people.map((p) => el('span', { style: 'color:' + singerVar(p.color) }, p.name)));
 
   if (S.now) {
     const t = S.now.title;
     $('jt').textContent = t;
-    $('jt').style.fontSize = Math.max(58, Math.min(136, (S.now.sub ? 940 : 1392) / (t.length * 0.54))) + 'px';
+    const size = (S.now.sub ? 1000 : 1392) / (t.length * 0.54);
+    $('jt').classList.toggle('dua', size < 70);
+    $('jt').style.fontSize = (size < 70 ? 60 : Math.min(130, size)) + 'px';
     $('ja').textContent = S.now.sub || '';
     const n = S.queue[0];
     $('next').replaceChildren(...(n ? [
@@ -61,10 +64,43 @@ function render() {
       S.queue[1] ? el('div', { class: 'mut clip', style: 'margin-top:6px' }, 'lalu ' + S.queue[1].title) : null
     ].filter(Boolean) : [el('div', { class: 'mut' }, 'Antrean kosong')]));
   }
+  renderMenu();
   $('singers').className = people.length > 3 ? 'rapat' : '';
   $('singers').replaceChildren(...people.map((p) => el('div', null, el('div', { class: 'serif n clip', style: 'color:' + singerVar(p.color) }, p.name), p.strip ? p.canvas : null)));
   if (cari.open) renderCari();
   broadcast();
+}
+
+// ---------- menu pemutar ----------
+const MENU = [
+  ['pause', 'Jeda', () => togglePlay()],
+  ['skip', 'Lewati', () => next()],
+  ['again', 'Ulangi', () => again()],
+  ['stop', 'Stop', () => stop()],
+  ['find', 'Cari lagu', () => openSearch()]
+];
+let menuTimer;
+function renderMenu() {
+  if (!S.now) menu.open = false;
+  $('menu').hidden = !menu.open;
+  $('judul').style.visibility = menu.open ? 'hidden' : '';
+  if (!menu.open) return;
+  $('menu').replaceChildren(...MENU.map(([ic, name], i) => {
+    const paused = i === 0 && !S.playing;
+    return el('div', { class: i === menu.i ? 'f' : '' }, icon(paused ? 'play' : ic), paused ? 'Lanjutkan' : name);
+  }));
+}
+function menuKey(k) {
+  if (k === 'left') menu.i = (menu.i + MENU.length - 1) % MENU.length;
+  if (k === 'right') menu.i = (menu.i + 1) % MENU.length;
+  if (k === 'back') menu.open = false;
+  if (k === 'ok') {
+    MENU[menu.i][2]();
+    if (menu.i > 0) menu.open = false;
+  }
+}
+function openSearch() {
+  Object.assign(cari, { open: true, q: '', zone: 'keys', x: 0, y: 0, i: 0, list: [], note: '' });
 }
 
 function renderCari() {
@@ -119,7 +155,7 @@ async function play(song) {
           if (data === YT.PlayerState.ENDED) next();
           if (data === YT.PlayerState.PLAYING || data === YT.PlayerState.PAUSED) {
             const on = data === YT.PlayerState.PLAYING;
-            if (on !== S.playing) { S.playing = on; broadcast(); }
+            if (on !== S.playing) { S.playing = on; renderMenu(); broadcast(); }
           }
         },
         onError: () => { if (S.now) { tell(`“${S.now.title}” tidak bisa diputar di sini. Coba versi lain.`); next(); } }
@@ -132,7 +168,11 @@ async function play(song) {
 
 function next() {
   const song = S.queue.shift();
-  if (song) return play(song);
+  if (song) play(song); else stop();
+}
+
+/** Menghentikan lagu dan kembali ke layar awal. Antrean tetap ada dan bisa diputar lagi. */
+function stop() {
   S.now = null;
   S.playing = false;
   clearTimeout(watchdog);
@@ -146,8 +186,15 @@ function addSong(s, by, color, cid) {
   if (S.now) { S.queue.push(song); render(); } else play(song);
 }
 
-function togglePlay() {
+function again() {
   if (!playerReady || !S.now) return;
+  player.seekTo(0, true);
+  player.playVideo();
+}
+
+function togglePlay() {
+  if (!S.now) { if (S.queue.length) next(); return; }
+  if (!playerReady) return;
   if (S.playing) player.pauseVideo(); else player.playVideo();
 }
 
@@ -244,7 +291,8 @@ function command(p, m) {
     case 'add': addSong(m.song, p.name, p.color, p.cid); break;
     case 'del': S.queue = S.queue.filter((s) => s.qid !== m.qid); render(); break;
     case 'play': togglePlay(); break;
-    case 'again': if (playerReady && S.now) { player.seekTo(0, true); player.playVideo(); } break;
+    case 'again': again(); break;
+    case 'stop': if (S.now) stop(); break;
     case 'skip': if (S.now) next(); break;
     case 'theme': setTheme(m.theme); break;
     case 'music':
@@ -302,7 +350,7 @@ setInterval(async () => {
         if (p.jb[1] > o[1]) buf = ((p.jb[0] - o[0]) / (p.jb[1] - o[1])) * 1000;
       }
     });
-    send(p, { t: 'lat', ms: p.strip ? Math.round(rtt / 2 + buf + Mixer.latency() + 30) : 0, p: progress });
+    send(p, { t: 'lat', p: progress, d: p.strip ? [rtt / 2, buf + 30, Mixer.latency()].map(Math.round) : null });
   }
 }, 2000);
 
@@ -359,13 +407,20 @@ window.tvKey = (k) => {
   if (k === 'play') { togglePlay(); return ''; }
   if (k === 'next') { if (S.now) next(); return ''; }
   if (cari.open) { searchKey(k); render(); return ''; }
-  if (k === 'ok') Object.assign(cari, { open: true, q: '', zone: 'keys', x: 0, y: 0, i: 0, list: [], note: '' });
+  if (S.now && (k === 'ok' || menu.open)) {
+    clearTimeout(menuTimer);
+    menuTimer = setTimeout(() => { menu.open = false; renderMenu(); }, 8000);
+    if (!menu.open) Object.assign(menu, { open: true, i: 0 });
+    else if (k !== 'up' && k !== 'down') menuKey(k);
+    if (k !== 'up' && k !== 'down') { render(); return ''; }
+  } else if (k === 'ok') openSearch();
+  if (k === 'up' && !S.now && S.queue.length) next();
   if (k === 'left' || k === 'right') {
     const i = THEMES.findIndex((t) => t[0] === S.theme), t = THEMES[(i + (k === 'left' ? THEMES.length - 1 : 1)) % THEMES.length];
     setTheme(t[0]);
     toast('Tema ' + t[1], 1800);
   }
-  if (S.now && (k === 'up' || k === 'down')) {
+  else if (S.now && (k === 'up' || k === 'down')) {
     setMusic(S.music + (k === 'up' ? 5 : -5));
     toast('Volume musik ' + S.music, 1500);
   }

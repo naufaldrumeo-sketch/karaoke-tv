@@ -28,6 +28,6 @@ Pencarian memakai YouTube Data API v3. Buat API key di Google Cloud Console, bat
 - `app/src/main/assets/web`: halaman TV (`tv.*`), HP (`hp.*`), efek suara (`audio.js`), tema (`base.css`)
 - `point.md`: catatan keputusan dan status
 
-Merilis: naikkan `version.txt`, push ke `main`, lalu jalankan `./rilis.sh SIGNING_KEY.txt`. Berkas kunci disimpan pemilik, jangan pernah dimasukkan ke repo.
+Merilis: naikkan `version.txt` lalu push ke `main`. GitHub Actions membuat rilisnya. Butuh secret `SIGNING_KEY` (PKCS12 dalam base64); berkas kunci tidak boleh masuk repo.
 
 Font Bodoni Moda dan Jost: SIL Open Font License 1.1. QR: qrcode-generator, MIT, Kazuhiko Arase.

@@ -12,6 +12,17 @@ android {
         versionCode build
         versionName "1.$build"
     }
+    signingConfigs {
+        release {
+            // Berkas kunci berasal dari secret SIGNING_KEY; yang rahasia adalah berkasnya, bukan sandi ini
+            storeFile file(System.getenv('KEYSTORE_FILE') ?: 'release.p12')
+            storeType 'PKCS12'
+            storePassword 'karaoke-tv'
+            keyAlias 'karaoke'
+            keyPassword 'karaoke-tv'
+        }
+    }
+    buildTypes { release { signingConfig signingConfigs.release } }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_1_8
         targetCompatibility JavaVersion.VERSION_1_8

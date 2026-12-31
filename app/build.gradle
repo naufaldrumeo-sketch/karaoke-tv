@@ -1,6 +1,6 @@
 plugins { id 'com.android.application' version '8.7.3' }
 
-def build = (System.getenv('VERSION_CODE') ?: '1').toInteger()
+def build = rootProject.file('version.txt').text.trim().toInteger()
 
 android {
     namespace 'id.karaoke.tv'
@@ -12,17 +12,6 @@ android {
         versionCode build
         versionName "1.$build"
     }
-    signingConfigs {
-        release {
-            // Berkas kunci berasal dari secret SIGNING_KEY; sandi ini hanya format, yang rahasia adalah berkasnya
-            storeFile file(System.getenv('KEYSTORE_FILE') ?: 'release.p12')
-            storeType 'PKCS12'
-            storePassword 'karaoke-tv'
-            keyAlias 'karaoke'
-            keyPassword 'karaoke-tv'
-        }
-    }
-    buildTypes { release { signingConfig signingConfigs.release } }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_1_8
         targetCompatibility JavaVersion.VERSION_1_8

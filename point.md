@@ -26,7 +26,9 @@ Update: 31 Des 2026. Status: versi pertama selesai dibangun, lolos uji otomatis 
 - Sertifikat dibuat sendiri per alamat IP dan disimpan. Kalau IP TV berubah, peringatan browser muncul lagi
 - API key YouTube diisi lewat HP, disimpan di TV, tidak ada di repo/APK
 - Batas default search.list: 100 pencarian per hari, hasil disimpan di memori selama aplikasi terbuka
-- Rilis: GitHub Actions, secret SIGNING_KEY. Kunci yang sama wajib dipakai terus, kalau hilang update tidak bisa dipasang di atas versi lama
+- Rilis: `rilis.sh` merakit, menandatangani, dan menerbitkan APK ke GitHub Releases. Dijalankan Claude, user tidak perlu mengatur secret di GitHub
+- Kunci: berkas SIGNING_KEY.txt milik user. Wajib dipakai terus. Kalau lanjut di akun/obrolan lain, lampirkan berkas itu. Jangan masuk repo
+- GitHub Actions hanya mengecek bahwa kode bisa di-build
 
 ## Belum dipastikan (perlu uji di perangkat asli)
 - Delay suara sebenarnya di TV
@@ -35,6 +37,6 @@ Update: 31 Des 2026. Status: versi pertama selesai dibangun, lolos uji otomatis 
 - Dengung kalau mic dekat speaker TV
 
 ## Langkah berikutnya
-1. User menempel SIGNING_KEY di GitHub, memasang APK, membuat API key
+1. User memasang APK di TV dan membuat API key YouTube
 2. Uji di TV + 1 Android + 1 iPhone, catat angka delay
 3. Perbaiki berdasarkan hasil uji

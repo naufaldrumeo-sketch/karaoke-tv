@@ -4,3 +4,4 @@ local.properties
 *.jks
 *.apk
 *.p12
+SIGNING_KEY*

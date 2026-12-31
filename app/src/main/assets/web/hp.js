@@ -301,6 +301,7 @@ function renderResults() {
 }
 
 // ---------- antrean ----------
+let queueShown = '';
 function renderQueue() {
   $('a-lbl').textContent = S.now ? 'Sedang diputar di TV' : 'Belum ada lagu diputar';
   runText($('a-now'), S.now ? S.now.title : '', 'sweep');
@@ -311,7 +312,12 @@ function renderQueue() {
   $('b-play').textContent = !S.now ? 'Putar antrean' : S.playing ? 'Jeda' : 'Lanjut';
   syncMusic();
   $('a-q').textContent = S.queue.length ? 'Berikutnya' : 'Antrean kosong. Buka Cari lagu untuk menambah.';
+  // gambar ulang hanya kalau isinya berubah, supaya thumbnail tidak berkedip
+  const key = JSON.stringify([S.queue.map((s) => s.qid), tab === 'antre']);
+  if (key === queueShown) return;
+  queueShown = key;
   $('antre').replaceChildren(...S.queue.map((s) => el('div', { class: 'row' },
+    thumb(s.id),
     el('div', null, runText(el('div', { class: 'serif t run' }), s.title), el('div', { class: 's clip' }, el('span', { style: `font-weight:500;color:var(--${s.color == null ? 'ink' : 's' + s.color});margin-right:12px` }, s.by), s.sub)),
     (() => { const b = el('button', { class: 'x', 'aria-label': 'Hapus ' + s.title, onclick: () => send({ t: 'del', qid: s.qid }) }); b.innerHTML = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M4 4l12 12M16 4L4 16"/></svg>'; return b; })())));
 }

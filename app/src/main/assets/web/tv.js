@@ -59,7 +59,7 @@ function render() {
     const n = S.queue[0];
     $('next').replaceChildren(...(n ? [
       el('div', { class: 'mut clip' }, 'Berikutnya, ', el('span', { style: n.color == null ? 'color:var(--ink)' : 'color:' + singerVar(n.color) }, n.by)),
-      el('div', { class: 'serif t' }, n.title),
+      el('div', { class: 'isi' }, thumb(n.id), el('div', { class: 'serif t' }, n.title)),
       S.queue[1] ? el('div', { class: 'mut clip', style: 'margin-top:6px' }, 'lalu ' + S.queue[1].title) : null
     ].filter(Boolean) : [el('div', { class: 'mut' }, 'Antrean kosong')]));
   }

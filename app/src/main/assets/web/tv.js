@@ -239,7 +239,13 @@ async function join({ id, req }) {
   try { r = JSON.parse(req); } catch (e) { return answer({ error: 'tv' }); }
   const cid = String(r.cid).slice(0, 40), old = peers.get(cid);
   if (old) {
-    if (r.tab !== old.tab) send(old, { t: 'ganti' });
+    if (r.tab !== old.tab) {
+      // Tab lain dari HP yang sama. Yang menyambung sendiri (atau halaman versi lama, tanpa tanda tab) tidak
+      // boleh merebut; hanya orang yang menekan Nyalakan mic yang boleh pindah tab.
+      const alive = old.dc && old.dc.readyState === 'open' && old.pc.connectionState === 'connected';
+      if (alive && (r.auto || !r.tab)) return answer({ error: 'ganti' });
+      send(old, { t: 'ganti' });
+    }
     drop(old);
   }
   if (peers.size >= MAX_PEERS) return answer({ error: 'full' });

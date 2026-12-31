@@ -78,7 +78,7 @@ $('form').onsubmit = (e) => { e.preventDefault(); enter(true); };
 $('tanpa').onclick = () => enter(false);
 
 // ---------- sambungan ----------
-async function connect() {
+async function connect(auto = false) {
   if (pc) { pc.onconnectionstatechange = null; pc.close(); }
   const c = pc = new RTCPeerConnection();
   const ch = c.createDataChannel('ctl');
@@ -96,7 +96,7 @@ async function connect() {
   ch.onmessage = ({ data }) => receive(JSON.parse(data));
   await c.setLocalDescription(await c.createOffer());
   await gathered(c, 1500);
-  const a = await api('/api/join', head(), JSON.stringify({ sdp: c.localDescription.sdp, cid: me.cid, tab: TAB, name: me.name, color: me.color, fx: me.fx }), 6000);
+  const a = await api('/api/join', head(), JSON.stringify({ sdp: c.localDescription.sdp, cid: me.cid, tab: TAB, auto, name: me.name, color: me.color, fx: me.fx }), 6000);
   if (a.error) throw new Error(a.error);
   await c.setRemoteDescription({ type: 'answer', sdp: a.sdp });
   await opened;
@@ -108,15 +108,26 @@ async function connect() {
   c.onconnectionstatechange = () => { if (c.connectionState === 'failed') lost(); };
 }
 
+/** Karaoke dipakai di tab lain pada HP ini: berhenti, jangan saling berebut sambungan. */
+function kicked() {
+  inside = online = false;
+  if (stream) stream.getTracks().forEach((t) => t.stop());
+  stream = null;
+  $('app').hidden = true;
+  $('masuk').hidden = false;
+  fail('Karaoke sedang dipakai di tab lain. Tutup tab ini, atau tekan Nyalakan mic untuk pindah ke sini.');
+}
+
 let why = '', wakeUp = () => {};
 async function reconnect() {
   if (reconnect.busy) return;
   reconnect.busy = true;
   while (inside && !online) {
     try {
-      await connect();
+      await connect(true);
       why = '';
     } catch (e) {
+      if (e.message === 'ganti') { kicked(); break; }
       why = REASONS[e.message] || '';
       renderMic();
       retry++;
@@ -130,13 +141,7 @@ async function reconnect() {
 function receive(m) {
   if (m.t === 'state') { S = m; render(); }
   if (m.t === 'msg') say(m.text, 6000);
-  if (m.t === 'ganti') { // halaman ini dibuka lagi di tab lain: jangan saling berebut sambungan
-    inside = false;
-    if (stream) stream.getTracks().forEach((t) => t.stop());
-    $('app').hidden = true;
-    $('masuk').hidden = false;
-    fail('Karaoke dibuka di tab lain. Tutup tab ini, atau tekan Nyalakan mic untuk pindah ke sini.');
-  }
+  if (m.t === 'ganti') kicked();
   if (m.t === 'lat') { latency = m.d; S.p = m.p; renderMic(); $('a-now').style.setProperty('--p', S.p + '%'); }
 }
 

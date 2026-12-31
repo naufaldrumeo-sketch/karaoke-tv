@@ -54,6 +54,7 @@ Update: 31 Des 2026. Status: versi pertama selesai dibangun, lolos uji otomatis 
 - Angka dari perangkat asli (versi 1.11, efek Studio): Delay 83 ms = WiFi 3, proses 45, TV 35. WiFi bagus. User masih merasa delay. Sisa di luar hitungan: mic HP dan pemroses suara TV
 - Sambung ulang HP dipercepat (dulu bisa >18 detik), tab ganda tidak lagi berebut sambungan (versi 1.12)
 - Temuan: di HP user slider Echo ~65 dan Delay ~73, jadi suara mengulang hampir 0,5 detik. Slider Delay diganti nama jadi "Jeda echo" (versi 1.12)
+- Bug 1.12-1.13: tab karaoke lama di HP yang sama merebut sambungan, tab baru terlempar dengan pesan "dibuka di tab lain". Diperbaiki di 1.14: sambung otomatis tidak boleh merebut, hanya tombol Nyalakan mic
 - Thumbnail juga di daftar Berikutnya, di HP dan TV (versi 1.13)
 - Kartu transparan di semua tab HP (permintaan user, versi 1.12)
 - Usul user: video diputar di HP lalu dikirim ke TV bersama suara mic. Belum bisa: browser HP tidak boleh merekam isi pemutar YouTube, dan iPhone tidak mendukung perekaman layar dari browser. Prinsipnya benar (musik dan suara tercampur sebelum dikirim)

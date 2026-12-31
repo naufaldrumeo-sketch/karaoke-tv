@@ -1,10 +1,16 @@
 @font-face{font-family:Bodoni;src:url(bodoni.woff2);font-weight:400 900;font-display:block}
 @font-face{font-family:Jost;src:url(jost.woff2);font-weight:100 900;font-display:block}
+@font-face{font-family:Damion;src:url(damion.woff2);font-display:block}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:Jost,sans-serif}
 button,input{font:inherit;color:inherit}
 .serif{font-family:Bodoni,serif;font-weight:500;font-variation-settings:'opsz' 11;line-height:1.15}
+/* logo: Karaoke TV Family & Friends, ukurannya mengikuti font-size induk */
+.logo{line-height:1;white-space:nowrap}
+.logo b,.logo i{font-family:Damion,cursive;font-weight:400;font-style:normal;font-variation-settings:normal;letter-spacing:0;color:var(--acc)}
+.logo b{font-size:1.95em;line-height:.8;margin-left:.1em}
+.logo i{display:block;font-size:.88em;margin-top:.12em}
 .mut{color:var(--mut)}
 .clip{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .backdrop{background:var(--backdrop) var(--bg)}

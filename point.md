@@ -10,7 +10,7 @@ Update: 31 Des 2026. Status: versi pertama selesai dibangun, lolos uji otomatis 
 - Tema bisa diganti: Beludru, Zamrud, Samudra, Kawung, Gading (dari tab Tema di HP, atau panah kiri/kanan di remote)
 - Kode dan update lewat GitHub: naufaldrumeo-sketch/karaoke-tv (publik)
 - Setiap poin diskusi dicatat di berkas ini
-- Nama aplikasi: Karaoke TV Family & Friends (31 Des 2026, sejak versi 1.4)
+- Nama aplikasi: Karaoke TV Family & Friends (sejak versi 1.4). Logo: Karaoke = Bodoni Moda, "TV" besar dan "Family & Friends" = Damion (tulisan tangan santai, permintaan user, versi 1.5)
 
 ## Fitur yang sudah ada
 - HP masuk lewat QR (nama, warna), kode 4 angka, bisa masuk tanpa mic

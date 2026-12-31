@@ -74,7 +74,7 @@ final class MicOutput extends Thread {
             short[] pcm = new short[burst * 2];
             AudioTimestamp ts = new AudioTimestamp();
             long frames = 0;
-            int underruns = 0, blocks = 0;
+            int underruns = -1, blocks = 0, calm = 0;
             track.play();
             while (!stopped && !mixer.idle()) {
                 mixer.render(mix, burst);
@@ -84,8 +84,18 @@ final class MicOutput extends Thread {
                 if (++blocks % 64 != 0) continue;
                 int now = track.getUnderrunCount();
                 // perangkat tidak sanggup sependek ini: tambah satu langkah saja
-                if (now > underruns) track.setBufferSizeInFrames(Math.min(track.getBufferCapacityInFrames(), track.getBufferSizeInFrames() + burst));
+                // underrun saat baru mulai (underruns < 0) wajar, jangan dihitung
+                int size = track.getBufferSizeInFrames();
+                if (underruns >= 0 && now > underruns) {
+                    track.setBufferSizeInFrames(Math.min(track.getBufferCapacityInFrames(), size + burst));
+                    calm = 0;
+                } else if (++calm * 64L * burst > 20L * rate && size > burst * 2) {
+                    track.setBufferSizeInFrames(size - burst);  // 20 detik mulus: coba pendekkan lagi
+                    calm = 0;
+                }
                 underruns = now;
+                mixer.outputInfo = "penyangga " + track.getBufferSizeInFrames() * 1000 / rate + " ms, " + burst + "/" + rate
+                        + (track.getPerformanceMode() == AudioTrack.PERFORMANCE_MODE_LOW_LATENCY ? ", cepat" : ", biasa");
                 if (track.getTimestamp(ts)) {
                     long heard = ts.framePosition + (System.nanoTime() - ts.nanoTime) * rate / 1_000_000_000L;
                     mixer.outputMs = (int) Math.max(0, Math.min(999, (frames - heard) * 1000 / rate));

@@ -416,7 +416,7 @@ setInterval(async () => {
         if (p.jb[1] > o[1]) buf = ((p.jb[0] - o[0]) / (p.jb[1] - o[1])) * 1000;
       }
     });
-    send(p, { t: 'lat', p: progress, d: p.native ? [rtt / 2, (p.fill || 0) + 20, mics.out].map(Math.round) : p.strip ? [rtt / 2, buf + 30, Mixer.latency()].map(Math.round) : null, fast: !!p.native });
+    send(p, { t: 'lat', p: progress, d: p.native ? [rtt / 2, (p.fill || 0) + 20, mics.out].map(Math.round) : p.strip ? [rtt / 2, buf + 30, Mixer.latency()].map(Math.round) : null, fast: !!p.native, o: p.native ? mics.info : '' });
   }
 }, 2000);
 

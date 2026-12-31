@@ -194,7 +194,7 @@ function receive(m) {
   if (m.t === 'state') { S = m; render(); }
   if (m.t === 'msg') say(m.text, 6000);
   if (m.t === 'ganti') kicked();
-  if (m.t === 'lat') { latency = m.d; fast = m.fast; S.p = m.p; renderMic(); $('a-now').style.setProperty('--p', S.p + '%'); }
+  if (m.t === 'lat') { latency = m.d; fast = m.fast; $('versi').dataset.o = m.o || ''; S.p = m.p; renderMic(); $('a-now').style.setProperty('--p', S.p + '%'); }
 }
 
 async function keepAwake() {
@@ -202,6 +202,30 @@ async function keepAwake() {
 }
 document.addEventListener('visibilitychange', () => { if (inside && document.visibilityState === 'visible') { keepAwake(); wakeUp(); } });
 addEventListener('online', () => wakeUp());
+
+// ---------- layar penuh & kunci zoom ----------
+// Browser baru mengizinkan layar penuh setelah ada ketukan, jadi dipasang di ketukan pertama (dan sesudah keluar dari layar penuh).
+const root = document.documentElement;
+const canFull = !!root.requestFullscreen;
+let wantFull = store.get('penuh', true);
+function goFull() {
+  if (canFull && wantFull && !document.fullscreenElement) root.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
+}
+function renderFull() {
+  $('penuh').hidden = !canFull;
+  $('penuh').textContent = wantFull ? 'Matikan layar penuh di HP ini' : 'Layar penuh di HP ini';
+}
+// kolom teks dilewati supaya keyboard tidak tertutup lagi saat layar berubah ukuran
+document.addEventListener('click', (e) => { if (!e.target.closest('input,#penuh')) goFull(); }, true);
+$('penuh').onclick = () => {
+  store.set('penuh', wantFull = !wantFull);
+  if (wantFull) goFull(); else if (document.fullscreenElement) document.exitFullscreen();
+  renderFull();
+};
+renderFull();
+// Safari mengabaikan user-scalable=no
+['gesturestart', 'gesturechange'].forEach((n) => document.addEventListener(n, (e) => e.preventDefault(), { passive: false }));
+document.addEventListener('touchmove', (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
 
 // ---------- tampilan ----------
 const TABS = [['mic', 'Mic'], ['cari', 'Cari lagu'], ['antre', 'Antrean'], ['tema', 'Tema']];
@@ -212,7 +236,7 @@ function render() {
   TABS.forEach(([id]) => { $('t-' + id).hidden = id !== tab; });
   $('nav').replaceChildren(...TABS.map(([id, n]) => el('button', { 'aria-current': id === tab ? 'page' : null, onclick: () => { tab = id; render(); if (id === 'cari') checkKey(); } }, n)));
   $('perbarui').hidden = !S.update;
-  $('versi').textContent = S.version ? `Versi 1.${S.version} terpasang di TV. ${S.update ? 'Ada versi baru, pasang lewat tombol di atas.' : ''}` : '';
+  $('versi').textContent = S.version ? `Versi 1.${S.version} terpasang di TV. ${S.update ? 'Ada versi baru, pasang lewat tombol di atas.' : ''}${$('versi').dataset.o ? ' Suara TV: ' + $('versi').dataset.o + '.' : ''}` : '';
   renderMic();
   renderResults();
   renderQueue();

@@ -36,6 +36,8 @@ Update: 31 Des 2026. Status: versi pertama selesai dibangun, lolos uji otomatis 
 - Judul yang tidak muat otomatis jadi teks berjalan di TV dan HP; nomor versi tampil di layar awal TV dan tab Tema di HP (versi 1.12)
 - Ganti TV: pasang APK yang sama, isi ulang API key (tersimpan per TV), pindai QR baru. Minimal Android 8
 
+- Versi 1.19: web HP otomatis layar penuh di ketukan pertama (aturan browser: harus ada sentuhan; bisa dimatikan di tab Tema; Safari iPhone kemungkinan tidak mendukung) dan zoom dikunci
+- Delay di TV asli dengan mesin 1.16+: 158 ms (WiFi 3, proses 61, TV 94), dibanding 165 ms sebelumnya. Angka TV sekarang diukur, dulu taksiran browser, jadi tidak setara. 1.19: penyangga keluaran tidak lagi melar permanen; tab Tema menampilkan rincian "Suara TV" untuk diagnosis
 - Menu pemutar di TV dibuat kaca transparan seperti kartu HP (versi 1.18)
 - Layar penuh (versi 1.17): video 100% polos tanpa equalizer (keputusan user setelah melihat mockup A sampai H, karena pemutar YouTube tidak boleh ditimpa). Masuk: OK > Layar penuh, atau tombol di tab Antrean HP. Keluar: Kembali. OK = keluar lalu buka menu. Atas/bawah tetap volume musik. Pesan di TV disembunyikan saat layar penuh
 

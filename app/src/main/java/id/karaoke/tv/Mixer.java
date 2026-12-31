@@ -15,6 +15,7 @@ final class Mixer {
     private final int rate;
     /** Diisi pemutar suara: berapa ms dari pencampur sampai speaker. */
     volatile int outputMs;
+    volatile String outputInfo = "";
 
     Mixer(int rate) {
         this.rate = rate;
@@ -45,7 +46,7 @@ final class Mixer {
                     .append(Math.round(s.takePeak() * 1000) / 1000.0).append(',').append(s.fillMs()).append(',').append(s.gaps).append(']');
             sep = ",";
         }
-        return b.append("}}").toString();
+        return b.append("},\"info\":").append(Server.quote(outputInfo)).append('}').toString();
     }
 
     /** Mengisi out dengan frame stereo selang-seling. Dipanggil dari utas suara saja. */

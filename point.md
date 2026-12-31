@@ -37,6 +37,7 @@ Update: 31 Des 2026. Status: versi pertama selesai dibangun, lolos uji otomatis 
 ## Hasil uji di TV asli
 - 31 Des 2026, versi 1.x di layar ASUS: tampilan ter-zoom (WebView melaporkan innerWidth 1920 padahal layar 960). Diperbaiki di versi 1.3
 - Versi 1.8 di TV asli: tampilan pas, video YouTube jalan, mic masuk tapi terasa delay. Diukur di simulasi: jalur aplikasi sekitar 60 ms sebelum keluar ke speaker. Versi 1.9: WiFi lock latensi rendah, buffer suara terkecil, compressor 6 ms diganti, preset bawaan Asli, rincian delay (WiFi/proses/TV) tampil di tab Mic. Hasil di TV asli belum diketahui
+- Suara keluar lewat speaker bawaan TV (bukan Bluetooth), jadi delay bukan dari Bluetooth. Menunggu rincian angka delay versi 1.9 dari user
 - Kalau masih telat: pertimbangkan mesin suara native Android sebagai pengganti Web Audio
 - Ikon baru sejak 1.3: banner dan ikon adaptif, mikrofon emas di tirai beludru
 

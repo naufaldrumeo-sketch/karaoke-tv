@@ -33,6 +33,7 @@ public final class MainActivity extends Activity implements Server.Host {
 
     private WebView web;
     private Server server;
+    private MicOutput mics;
     private SharedPreferences prefs;
     private WifiManager.WifiLock wifi;
     private volatile boolean installing;
@@ -49,6 +50,8 @@ public final class MainActivity extends Activity implements Server.Host {
                     : WifiManager.WIFI_MODE_FULL_HIGH_PERF, "karaoke:mic");
             wifi.acquire();
         }
+        mics = new MicOutput(this);
+        mics.start();
         server = new Server(this, LOCAL_PORT, LAN_PORT);
         try {
             server.start();
@@ -121,6 +124,7 @@ public final class MainActivity extends Activity implements Server.Host {
     @Override protected void onDestroy() {
         if (wifi != null && wifi.isHeld()) wifi.release();
         server.stop();
+        mics.finish();
         web.destroy();
         super.onDestroy();
     }
@@ -134,6 +138,8 @@ public final class MainActivity extends Activity implements Server.Host {
             return null;
         }
     }
+
+    @Override public Mixer mixer() { return mics.mixer; }
 
     @Override public String get(String key) { return prefs.getString(key, null); }
 

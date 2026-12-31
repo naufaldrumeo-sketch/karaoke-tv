@@ -56,6 +56,7 @@ final class Server {
         void put(String key, String value);
         int version();
         void install(String url);
+        Mixer mixer();
     }
 
     private static final int MAX_BODY = 256 * 1024;
@@ -208,10 +209,15 @@ final class Server {
         try (Socket s = socket) {
             s.setSoTimeout(15_000);
             s.setTcpNoDelay(true);
-            Req r = read(new BufferedInputStream(s.getInputStream()));
+            InputStream in = new BufferedInputStream(s.getInputStream());
+            Req r = read(in);
             if (r == null) return;
             OutputStream out = s.getOutputStream();
             try {
+                if (!isLocal && r.path.equals("/mic")) {
+                    mic(s, in, out, r);
+                    return;
+                }
                 if (r.method.equals("GET") && !r.path.startsWith("/api/")) {
                     file(out, r.path, isLocal);
                 } else {
@@ -345,6 +351,54 @@ final class Server {
         }
     }
 
+    /** WebSocket berisi PCM 16-bit mono 48 kHz dari HP, langsung ke pencampur suara. */
+    private void mic(Socket s, InputStream in, OutputStream out, Req r) throws IOException, Fail {
+        checkCode(r.query.get("k"));
+        String key = r.head.get("sec-websocket-key"), id = r.query.get("id");
+        if (key == null || id == null || !id.matches("[0-9a-f]{8,40}")) throw new Fail(400, "ws");
+        String accept;
+        try {
+            accept = Base64.getEncoder().encodeToString(java.security.MessageDigest.getInstance("SHA-1")
+                    .digest((key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").getBytes("US-ASCII")));
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new Fail(500, "ws");
+        }
+        out.write(("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: "
+                + accept + "\r\n\r\n").getBytes("US-ASCII"));
+        out.flush();
+        s.setSoTimeout(4000);
+        Thread.currentThread().setPriority(Thread.MAX_PRIORITY);
+        Mixer mixer = host.mixer();
+        Mixer.Strip strip = mixer.open(id);
+        byte[] b = new byte[16384];
+        try {
+            while (!closed) {
+                fill(in, b, 2);
+                int op = b[0] & 15, len = b[1] & 127;
+                if ((b[1] & 128) == 0 || op == 8) return;
+                if (len == 126) {
+                    fill(in, b, 2);
+                    len = (b[0] & 255) << 8 | b[1] & 255;
+                }
+                if (len > b.length - 4) return;
+                fill(in, b, len + 4);
+                for (int i = 0; i < len; i++) b[i + 4] ^= b[i & 3];
+                if (op == 2) strip.push(b, 4, len);
+            }
+        } finally {
+            mixer.close(id, strip);
+            Thread.currentThread().setPriority(Thread.NORM_PRIORITY);
+        }
+    }
+
+    private static void fill(InputStream in, byte[] b, int n) throws IOException {
+        for (int got = 0; got < n; ) {
+            int k = in.read(b, got, n - got);
+            if (k < 0) throw new IOException("putus");
+            got += k;
+        }
+    }
+
     // ---------- API untuk halaman TV ----------
 
     private String local(Req r) throws IOException, Fail, InterruptedException {
@@ -355,7 +409,11 @@ final class Server {
             case "GET /api/info":
                 ensureLan();
                 return "{\"ip\":" + quote(ip) + ",\"port\":" + lanPort + ",\"code\":" + quote(code)
-                        + ",\"version\":" + host.version() + ",\"ready\":" + (lan != null) + "}";
+                        + ",\"version\":" + host.version() + ",\"ready\":" + (lan != null) + ",\"native\":" + (host.mixer() != null) + "}";
+            case "GET /api/mics": return host.mixer().stats();
+            case "POST /api/fx":
+                host.mixer().fx(r.query.get("id"), r.body.split(","));
+                return "{}";
             case "GET /api/next":
                 int turn = polls.incrementAndGet();
                 String j = joins.poll(10, TimeUnit.SECONDS);

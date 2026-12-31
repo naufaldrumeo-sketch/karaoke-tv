@@ -29,8 +29,8 @@ Pasang APK di TV baru, buka, lalu pindai QR-nya. API key, tema, dan volume tersi
 
 ## Struktur
 
-- `app/src/main/java`: `Server` (HTTPS untuk HP, HTTP lokal untuk TV), `Cert`, `MainActivity`, `InstallReceiver`
-- `app/src/main/assets/web`: halaman TV (`tv.*`), HP (`hp.*`), efek suara (`audio.js`), tema (`base.css`)
+- `app/src/main/java`: `Server` (HTTPS untuk HP, HTTP lokal untuk TV), `Cert`, `Mixer` (efek dan pencampur suara), `MicOutput` (keluaran latensi rendah), `MainActivity`, `InstallReceiver`
+- `app/src/main/assets/web`: halaman TV (`tv.*`), HP (`hp.*`), jalur suara cepat (`mic-worker.js`, `mic-worklet.js`), jalur cadangan (`audio.js`), tema (`base.css`)
 - `point.md`: catatan keputusan dan status
 
 Merilis: naikkan `version.txt` lalu push ke `main`. GitHub Actions membuat rilisnya. Butuh secret `SIGNING_KEY` (PKCS12 dalam base64); berkas kunci tidak boleh masuk repo.

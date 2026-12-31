@@ -277,7 +277,7 @@ async function join({ id, req }) {
     p.audio.srcObject = stream;
     p.audio.play().catch(() => {});
     p.strip = Mixer.strip(stream);
-    p.strip.fx(p.fx);
+    applyFx(p);
     if (p.ready) render();
     Mixer.ctx.resume();
   };
@@ -309,6 +309,15 @@ async function join({ id, req }) {
   }
 }
 
+/** Efek dikerjakan mesin suara Android kalau HP memakai jalur cepat; jalur browser dibisukan. */
+function applyFx(p) {
+  if (p.strip) p.strip.fx(p.native ? { ...p.fx, volume: 0 } : p.fx);
+  if (!p.native) return;
+  const f = p.fx, d = { volume: 75, echo: 0, delay: 0, gema: 0, bass: 50, treble: 50 };
+  const v = [f.preset || 'Asli', ...Object.keys(d).map((k) => Number(f[k] ?? d[k]) || 0)];
+  api('/api/fx?id=' + p.cid, TV, v.join(',')).catch(() => {});
+}
+
 function setPerson(p, m) {
   p.name = String(m.name || 'Tamu').trim().slice(0, 12) || 'Tamu';
   p.color = [0, 1, 2, 3].includes(m.color) ? m.color : 0;
@@ -317,7 +326,8 @@ function setPerson(p, m) {
 
 function command(p, m) {
   switch (m.t) {
-    case 'fx': p.fx = m.fx; p.strip && p.strip.fx(m.fx); break;
+    case 'fx': p.fx = m.fx; applyFx(p); break;
+    case 'native': p.native = !!m.on && info.native; applyFx(p); break;
     case 'add': addSong(m.song, p.name, p.color, p.cid); break;
     case 'del': S.queue = S.queue.filter((s) => s.qid !== m.qid); render(); break;
     case 'play': togglePlay(); break;
@@ -359,7 +369,7 @@ function waves() {
   }
   peers.forEach((p) => {
     p.hist.shift();
-    p.hist.push(p.strip ? p.strip.level() : 0);
+    p.hist.push(p.native ? p.level || 0 : p.strip ? p.strip.level() : 0);
     const g = p.canvas.getContext('2d'), H = p.canvas.height;
     g.clearRect(0, 0, 344, H);
     g.fillStyle = ink.c[p.color];
@@ -367,6 +377,16 @@ function waves() {
   });
 }
 setInterval(waves, 50);
+let mics = { out: 0, mics: {} };
+(async function meter() {
+  if ([...peers.values()].some((p) => p.native)) {
+    try {
+      mics = await api('/api/mics', TV);
+      peers.forEach((p) => { const m = mics.mics[p.cid]; p.level = m ? Math.min(1, m[0] * 1.3) : 0; if (m) p.fill = p.fill ? p.fill * 0.9 + m[1] * 0.1 : m[1]; });
+    } catch (e) { /* dicoba lagi */ }
+  }
+  setTimeout(meter, 100);
+})();
 
 // perkiraan delay suara, dikirim ke HP masing-masing
 setInterval(async () => {
@@ -381,7 +401,7 @@ setInterval(async () => {
         if (p.jb[1] > o[1]) buf = ((p.jb[0] - o[0]) / (p.jb[1] - o[1])) * 1000;
       }
     });
-    send(p, { t: 'lat', p: progress, d: p.strip ? [rtt / 2, buf + 30, Mixer.latency()].map(Math.round) : null });
+    send(p, { t: 'lat', p: progress, d: p.native ? [rtt / 2, (p.fill || 0) + 20, mics.out].map(Math.round) : p.strip ? [rtt / 2, buf + 30, Mixer.latency()].map(Math.round) : null, fast: !!p.native });
   }
 }, 2000);
 

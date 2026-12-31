@@ -13,7 +13,7 @@ const TAB = Math.random().toString(36).slice(2);
 const save = () => store.set('me', me);
 let code = /^#\d{4}$/.test(location.hash) ? location.hash.slice(1) : store.get('code', '');
 let S = { now: null, queue: [], playing: false, theme: 'beludru', music: 60, p: 0 };
-let tab = 'mic', micOn = true, stream = null, pc = null, dc = null, online = false, inside = false, latency = null, results = [], retry = 0, wake = null;
+let tab = 'mic', micOn = true, stream = null, pc = null, dc = null, online = false, inside = false, latency = null, fast = false, results = [], retry = 0, wake = null;
 
 const head = () => ({ 'X-Kode': code });
 const send = (m) => { if (dc && dc.readyState === 'open') dc.send(JSON.stringify(m)); else say('Belum tersambung ke TV.'); };
@@ -101,7 +101,9 @@ async function connect(auto = false) {
   await c.setRemoteDescription({ type: 'answer', sdp: a.sdp });
   await opened;
   dc = ch;
+  micSender = stream ? c.getSenders().find((x) => x.track) : null;
   online = true;
+  startNative();
   retry = 0;
   const lost = () => { if (pc === c && inside && online) { online = false; render(); reconnect(); } };
   ch.onclose = lost;
@@ -111,6 +113,7 @@ async function connect(auto = false) {
 /** Karaoke dipakai di tab lain pada HP ini: berhenti, jangan saling berebut sambungan. */
 function kicked() {
   inside = online = false;
+  stopNative();
   if (stream) stream.getTracks().forEach((t) => t.stop());
   stream = null;
   $('app').hidden = true;
@@ -119,6 +122,55 @@ function kicked() {
 }
 
 let why = '', wakeUp = () => {};
+// ---------- jalur cepat: suara langsung ke mesin suara Android di TV ----------
+let micSender = null, worker = null, micNode = null, fastFails = 0;
+async function startNative() {
+  stopNative();
+  if (!stream || !micSender || fastFails >= 3 || !window.AudioWorkletNode) return;
+  const w = worker = new Worker('mic-worker.js'), sender = micSender;
+  try {
+    if (!startNative.ctx) {
+      startNative.ctx = new AudioContext({ sampleRate: 48000, latencyHint: 0 });
+      await startNative.ctx.audioWorklet.addModule('mic-worklet.js');
+    }
+    const ctx = startNative.ctx;
+    await ctx.resume();
+    if (worker !== w) return;
+    const link = new MessageChannel();
+    micNode = new AudioWorkletNode(ctx, 'mic', { numberOfInputs: 1, numberOfOutputs: 0, channelCount: 1, channelCountMode: 'explicit' });
+    ctx.createMediaStreamSource(stream).connect(micNode);
+    micNode.port.postMessage(link.port1, [link.port1]);
+    w.onmessage = ({ data }) => {
+      if (worker !== w) return;
+      if (data === 'open') {
+        fastFails = 0;
+        sender.replaceTrack(null).catch(() => {}); // jalur WebRTC berhenti, supaya suara tidak dobel
+        send({ t: 'native', on: true });
+      } else {
+        // browser menolak atau putus: kembali ke jalur WebRTC, coba lagi nanti
+        fastFails++;
+        stopNative();
+        if (online && stream) {
+          sender.replaceTrack(stream.getAudioTracks()[0]).catch(() => {});
+          send({ t: 'native', on: false });
+          setTimeout(() => { if (online && !worker) startNative(); }, 4000);
+        }
+      }
+    };
+    w.postMessage({ port: link.port2, url: `wss://${location.host}/mic?k=${code}&id=${me.cid}` }, [link.port2]);
+  } catch (e) {
+    console.warn(e);
+    fastFails = 3;
+    stopNative();
+  }
+}
+function stopNative() {
+  if (micNode) micNode.disconnect();
+  micNode = null;
+  if (worker) worker.postMessage({ stop: true });
+  worker = null;
+}
+
 async function reconnect() {
   if (reconnect.busy) return;
   reconnect.busy = true;
@@ -142,7 +194,7 @@ function receive(m) {
   if (m.t === 'state') { S = m; render(); }
   if (m.t === 'msg') say(m.text, 6000);
   if (m.t === 'ganti') kicked();
-  if (m.t === 'lat') { latency = m.d; S.p = m.p; renderMic(); $('a-now').style.setProperty('--p', S.p + '%'); }
+  if (m.t === 'lat') { latency = m.d; fast = m.fast; S.p = m.p; renderMic(); $('a-now').style.setProperty('--p', S.p + '%'); }
 }
 
 async function keepAwake() {
@@ -176,7 +228,7 @@ function renderMic() {
   $('orb').setAttribute('aria-pressed', String(!!stream && micOn));
   $('m-title').textContent = !online ? 'Terputus' : !stream ? 'Tanpa mic' : micOn ? 'Mic nyala' : 'Mic mati';
   $('m-hint').textContent = !online ? (why || 'Menyambung lagi ke TV…') : !stream ? 'Ketuk untuk memakai mic' : micOn ? 'Ketuk untuk mematikan' : 'Ketuk untuk menyalakan';
-  $('m-lat').textContent = online && stream && latency ? `Delay ${latency[0] + latency[1] + latency[2]} ms: WiFi ${latency[0]}, proses ${latency[1]}, TV ${latency[2]}` : '';
+  $('m-lat').textContent = online && stream && latency ? `Delay ${latency[0] + latency[1] + latency[2]} ms: WiFi ${latency[0]}, proses ${latency[1]}, TV ${latency[2]}${fast ? ', jalur cepat' : ''}` : '';
 }
 
 $('orb').onclick = async () => {

@@ -1,0 +1,278 @@
+package id.karaoke.tv;
+
+import java.util.Arrays;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * Pencampur suara mic: menerima PCM 48 kHz dari HP, memberi efek, menghasilkan suara stereo.
+ * Penyangganya sengaja pendek: lebih baik sesekali terputus sekejap daripada terus-menerus telat.
+ */
+final class Mixer {
+    static final int IN_RATE = 48000;
+    private final Map<String, Strip> strips = new ConcurrentHashMap<>();
+    private final Reverb reverb;
+    private final int rate;
+    /** Diisi pemutar suara: berapa ms dari pencampur sampai speaker. */
+    volatile int outputMs;
+
+    Mixer(int rate) {
+        this.rate = rate;
+        reverb = new Reverb(rate);
+    }
+
+    Strip open(String id) {
+        Strip s = new Strip(rate);
+        strips.put(id, s);
+        return s;
+    }
+
+    void close(String id, Strip s) { strips.remove(id, s); }
+
+    boolean idle() { return strips.isEmpty(); }
+
+    void fx(String id, String[] p) {
+        Strip s = strips.get(id);
+        if (s != null) s.fx(p);
+    }
+
+    String stats() {
+        StringBuilder b = new StringBuilder("{\"out\":").append(outputMs).append(",\"mics\":{");
+        String sep = "";
+        for (Map.Entry<String, Strip> e : strips.entrySet()) {
+            Strip s = e.getValue();
+            b.append(sep).append(Server.quote(e.getKey())).append(":[")
+                    .append(Math.round(s.takePeak() * 1000) / 1000.0).append(',').append(s.fillMs()).append(',').append(s.gaps).append(']');
+            sep = ",";
+        }
+        return b.append("}}").toString();
+    }
+
+    /** Mengisi out dengan frame stereo selang-seling. Dipanggil dari utas suara saja. */
+    void render(float[] out, int frames) {
+        Arrays.fill(out, 0, frames * 2, 0f);
+        for (Strip s : strips.values()) s.mix(out, reverb.in, frames);
+        reverb.mix(out, frames);
+        for (int i = 0; i < frames * 2; i++) {
+            float x = Math.max(-3f, Math.min(3f, out[i])), q = x * x;
+            out[i] = x * (27 + q) / (27 + 9 * q); // pembatas halus, mendekati tanh
+        }
+    }
+
+    /** Satu HP. push() dari utas jaringan, mix() dari utas suara. */
+    static final class Strip {
+        private static final int SIZE = 1 << 15, MASK = SIZE - 1;
+        private static final int MARGIN = 5 * 48;            // sisa minimal yang dijaga: 5 ms
+        private static final int MAX_FILL = 90 * 48;         // lebih dari ini langsung dipotong
+        private final float[] ring = new float[SIZE];
+        private volatile long written;
+        private double read;
+        private volatile long readPublic;
+        private boolean playing;
+        private float fade;
+        private final int rate;
+        private final double[] mins = new double[20];        // sisa terkecil tiap 0,25 detik, jadi mengingat 5 detik
+        private int minSlot, minCount;
+        private double minNow = 1e9;
+        private double cushion;                              // tambahan kalau WiFi sering tersendat, paling banyak 45 ms
+        private float tail;
+        volatile int gaps;
+        private volatile float peak;
+
+        private volatile float[] set;                        // gain, bass, treble, echo, delay, reverb
+        private volatile int mode;                           // 0 biasa, 1 radio, 2 robot
+        private final float[] cur = new float[6];
+        private final Biquad bass = new Biquad(), treble = new Biquad(), hp = new Biquad(), lp = new Biquad();
+        private float bassSet = 1e9f, trebleSet = 1e9f;
+        private double saw;
+        private final float[] echo;
+        private int echoAt;
+
+        Strip(int rate) {
+            this.rate = rate;
+            echo = new float[rate];
+            Arrays.fill(mins, 1e9);
+            hp.pass(true, 500, rate);
+            lp.pass(false, 2800, rate);
+            fx(new String[]{"Asli", "75", "0", "0", "0", "50", "50"});
+            System.arraycopy(set, 0, cur, 0, cur.length);
+        }
+
+        void push(byte[] pcm, int off, int len) {
+            long w = written;
+            for (int i = 0; i + 1 < len; i += 2) ring[(int) (w++ & MASK)] = (short) ((pcm[off + i] & 255) | (pcm[off + i + 1] << 8)) / 32768f;
+            written = w;
+        }
+
+        /** Urutan: preset, volume, echo, delay, gema, bass, treble (0..100). */
+        void fx(String[] p) {
+            float[] v = new float[7];
+            for (int i = 1; i < 7; i++) {
+                try {
+                    v[i] = Math.max(0, Math.min(100, Float.parseFloat(p[i]))) / 100f;
+                } catch (RuntimeException e) {
+                    return;
+                }
+            }
+            float g = v[1] <= .75f ? (v[1] / .75f) * (v[1] / .75f) : 1 + (v[1] - .75f) * 12;
+            mode = p[0].equals("Radio") ? 1 : p[0].equals("Robot") ? 2 : 0;
+            set = new float[]{g, (v[5] - .5f) * 24, (v[6] - .5f) * 24, v[2] * .6f, .08f + v[3] * .52f, v[4] * .5f};
+        }
+
+        int fillMs() { return (int) Math.max(0, Math.min(999, (written - readPublic) / 48)); }
+
+        float takePeak() {
+            float p = peak;
+            peak = 0;
+            return p;
+        }
+
+        void mix(float[] out, float[] send, int frames) {
+            float[] to = set;
+            if (to[1] != bassSet) bass.shelf(false, 220, bassSet = to[1], rate);
+            if (to[2] != trebleSet) treble.shelf(true, 3500, trebleSet = to[2], rate);
+            long w = written;
+            double fill = w - read;
+            double step = (double) IN_RATE / rate;
+            cushion = Math.max(0, cushion - frames * step * .001);   // menyusut 1 ms tiap detik
+            if (!playing && fill >= MARGIN + cushion + frames * step) {
+                read = Math.max(read, w - MARGIN - cushion - frames * step); // mulai sedekat mungkin dengan suara terbaru
+                playing = true;
+                Arrays.fill(mins, 1e9);
+                minNow = 1e9;
+                fill = w - read;
+            }
+            if (fill > MAX_FILL) {
+                read = w - MARGIN - cushion - frames * step;
+                fade = 0;
+                fill = w - read;
+            }
+            // Sisa terkecil belakangan ini = kelebihan yang tidak pernah terpakai. Dibuang pelan-pelan (putar 1,2% lebih cepat).
+            double least = minNow;
+            for (double m : mins) least = Math.min(least, m);
+            if (least < 1e8 && least > MARGIN + 96) step *= least > MARGIN + 960 ? 1.03 : 1.012;
+
+            int m = mode;
+            for (int i = 0; i < frames; i++) {
+                float x = 0;
+                if (playing && read + 1 < w) {
+                    long k = (long) read;
+                    float f = (float) (read - k), a = ring[(int) (k & MASK)], b = ring[(int) ((k + 1) & MASK)];
+                    if (fade < 1) fade = Math.min(1, fade + 1f / 96);
+                    tail = x = (a + (b - a) * f) * fade + tail * (1 - fade);
+                    read += step;
+                } else if (playing) {
+                    playing = false;                          // kehabisan: diam sebentar, lanjut begitu ada lagi
+                    fade = 0;
+                    gaps++;
+                    cushion = Math.min(45 * 48, cushion + 10 * 48);
+                }
+                if (!playing) x = tail *= .985f;                // meredup, bukan terputus mendadak
+                for (int c = 0; c < 6; c++) cur[c] += (to[c] - cur[c]) * .002f;
+                x = treble.run(bass.run(x));
+                if (m == 1) x = lp.run(hp.run(x)) * 1.8f;
+                else if (m == 2) {
+                    saw += 55.0 / rate;
+                    if (saw >= 1) saw--;
+                    x *= (float) (saw * 2 - 1) * 1.4f;
+                }
+                x *= cur[0];
+                peak = Math.max(peak, Math.abs(x));
+                float back = echoAt - cur[4] * rate;
+                if (back < 0) back += echo.length;
+                int e0 = (int) back;
+                float ef = back - e0, wet = echo[e0 % echo.length] * (1 - ef) + echo[(e0 + 1) % echo.length] * ef;
+                echo[echoAt] = x * cur[3] + wet * Math.min(.6f, cur[3]);
+                if (++echoAt == echo.length) echoAt = 0;
+                out[i * 2] += x + wet;
+                out[i * 2 + 1] += x + wet;
+                send[i] += x * cur[5];
+            }
+            readPublic = (long) read;
+            if (playing) minNow = Math.min(minNow, w - read);
+            minCount += frames;
+            if (minCount > rate / 4) {
+                minCount = 0;
+                mins[minSlot] = minNow;
+                minSlot = (minSlot + 1) % mins.length;
+                minNow = 1e9;
+            }
+        }
+    }
+
+    private static final class Biquad {
+        private float b0 = 1, b1, b2, a1, a2, z1, z2;
+
+        float run(float x) {
+            float y = b0 * x + z1;
+            z1 = b1 * x - a1 * y + z2 + 1e-20f;
+            z2 = b2 * x - a2 * y;
+            return y;
+        }
+
+        void shelf(boolean high, double f, double db, int rate) {
+            double a = Math.pow(10, db / 40), w = 2 * Math.PI * f / rate, c = Math.cos(w), s = high ? -1 : 1;
+            double k = 2 * Math.sqrt(a) * Math.sin(w) / 2 * Math.sqrt(2);
+            double n0 = a * ((a + 1) - s * (a - 1) * c + k), n1 = s * 2 * a * ((a - 1) - s * (a + 1) * c);
+            double n2 = a * ((a + 1) - s * (a - 1) * c - k), d0 = (a + 1) + s * (a - 1) * c + k;
+            double d1 = -s * 2 * ((a - 1) + s * (a + 1) * c), d2 = (a + 1) + s * (a - 1) * c - k;
+            set(n0, n1, n2, d0, d1, d2);
+        }
+
+        void pass(boolean high, double f, int rate) {
+            double w = 2 * Math.PI * f / rate, c = Math.cos(w), al = Math.sin(w) / Math.sqrt(2), g = high ? 1 + c : 1 - c;
+            set(g / 2, high ? -g : g, g / 2, 1 + al, -2 * c, 1 - al);
+        }
+
+        private void set(double n0, double n1, double n2, double d0, double d1, double d2) {
+            b0 = (float) (n0 / d0);
+            b1 = (float) (n1 / d0);
+            b2 = (float) (n2 / d0);
+            a1 = (float) (d1 / d0);
+            a2 = (float) (d2 / d0);
+        }
+    }
+
+    /** Gema ruangan model Freeverb yang diperkecil: 6 sisir dan 2 all-pass per sisi. */
+    private static final class Reverb {
+        private static final int[] COMB = {1116, 1188, 1277, 1356, 1422, 1491}, ALL = {556, 341};
+        final float[] in = new float[8192];
+        private final float[][][] comb = new float[2][COMB.length][], all = new float[2][ALL.length][];
+        private final int[][] ci = new int[2][COMB.length], ai = new int[2][ALL.length];
+        private final float[][] low = new float[2][COMB.length];
+
+        Reverb(int rate) {
+            for (int s = 0; s < 2; s++) {
+                for (int i = 0; i < COMB.length; i++) comb[s][i] = new float[(int) ((COMB[i] + s * 23L) * rate / 44100)];
+                for (int i = 0; i < ALL.length; i++) all[s][i] = new float[(int) ((ALL[i] + s * 23L) * rate / 44100)];
+            }
+        }
+
+        void mix(float[] out, int frames) {
+            for (int s = 0; s < 2; s++) {
+                for (int n = 0; n < frames; n++) {
+                    float x = in[n] * .12f + 1e-20f, y = 0;
+                    for (int i = 0; i < COMB.length; i++) {
+                        float[] c = comb[s][i];
+                        int k = ci[s][i];
+                        float v = c[k];
+                        y += v;
+                        low[s][i] = v * .7f + low[s][i] * .3f;
+                        c[k] = x + low[s][i] * .84f;
+                        ci[s][i] = ++k == c.length ? 0 : k;
+                    }
+                    for (int i = 0; i < ALL.length; i++) {
+                        float[] a = all[s][i];
+                        int k = ai[s][i];
+                        float v = a[k];
+                        a[k] = y + v * .5f;
+                        y = v - y;
+                        ai[s][i] = ++k == a.length ? 0 : k;
+                    }
+                    out[n * 2 + s] += y;
+                }
+            }
+            Arrays.fill(in, 0, frames, 0f);
+        }
+    }
+}

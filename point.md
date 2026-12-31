@@ -59,7 +59,9 @@ Update: 31 Des 2026. Status: versi pertama selesai dibangun, lolos uji otomatis 
 - Thumbnail juga di daftar Berikutnya, di HP dan TV (versi 1.13)
 - Kartu transparan di semua tab HP (permintaan user, versi 1.12)
 - Usul user: video diputar di HP lalu dikirim ke TV bersama suara mic. Belum bisa: browser HP tidak boleh merekam isi pemutar YouTube, dan iPhone tidak mendukung perekaman layar dari browser. Prinsipnya benar (musik dan suara tercampur sebelum dikirim)
-- Kalau masih telat: pertimbangkan mesin suara native Android sebagai pengganti Web Audio
+- Angka asli versi 1.14 saat lagu diputar, efek Asli: Delay 165 ms = WiFi 3, proses 127, TV 35. Penyangga WebRTC membesar karena WiFi TV berebut dengan video YouTube. User tidak mau pakai kabel LAN
+- Versi 1.16: mesin suara Android. HP mengirim PCM lewat WebSocket (/mic) ke `Mixer.java`, keluar lewat `MicOutput.java` (AudioTrack latensi rendah). Efek dikerjakan di Java. Simulasi: 42 ms (dulu 59-66); saat WiFi tersendat penyangga sekitar 35 ms. Kalau WebSocket ditolak (kemungkinan iPhone), otomatis kembali ke WebRTC. Tab Mic menulis "jalur cepat" kalau aktif. BELUM diuji di TV asli
+- Kalau suara putus-putus di 1.16: naikkan batas cushion/MARGIN di `Mixer.Strip`
 - Ikon baru sejak 1.3: banner dan ikon adaptif, mikrofon emas di tirai beludru
 
 ## Belum dipastikan (perlu uji di perangkat asli)

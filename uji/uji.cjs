@@ -22,9 +22,9 @@ const rani=await phone('Rani',0);ok('secure context',await rani.evaluate('isSecu
 const dimas=await phone('Dimas',1,{nocode:1});const ibu=await phone('Ibu',2,{nomic:1});
 await wait(3500);ok('3 HP bergabung',(await tv.textContent('#names'))=='RaniDimasIbu',await tv.textContent('#names'));
 await tv.screenshot({path:'tv-idle.png'});
-const lev=()=>tv.evaluate(async()=>{const o={};for(let i=0;i<60;i++){for(const p of peers.values())o[p.name]=Math.max(o[p.name]||0,p.strip?p.strip.level():0);await new Promise(r=>setTimeout(r,30))}return o});
+const lev=()=>tv.evaluate(async()=>{const o={};for(let i=0;i<60;i++){for(const p of peers.values())o[p.name]=Math.max(o[p.name]||0,p.native?p.level||0:p.strip?p.strip.level():0);await new Promise(r=>setTimeout(r,30))}return o});
 let l=await lev();ok('suara Rani+Dimas sampai',l.Rani>.02&&l.Dimas>.02,JSON.stringify(l));
-console.log('  delay:',await rani.textContent('#m-lat'));
+ok('jalur cepat dipakai',await tv.evaluate('[...peers.values()].filter(p=>p.native).length')==(process.env.LAMBAT?0:2));console.log('  delay:',await rani.textContent('#m-lat'));
 await rani.screenshot({path:'hp-mic.png'});
 await rani.click('#orb');await wait(600);l=await lev();ok('mute Rani saja',l.Rani<.005&&l.Dimas>.02,JSON.stringify(l));await rani.click('#orb');
 await rani.click('#preset >> text=Robot');await wait(300);ok('efek Robot sampai TV',await tv.evaluate(()=>[...peers.values()].find(p=>p.name=='Rani').fx.preset)=='Robot');

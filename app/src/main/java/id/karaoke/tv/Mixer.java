@@ -84,6 +84,7 @@ final class Mixer {
         private volatile int mode;                           // 0 biasa, 1 radio, 2 robot
         private final float[] cur = new float[6];
         private final Biquad bass = new Biquad(), treble = new Biquad(), hp = new Biquad(), lp = new Biquad();
+        private final Guard guard;
         private float bassSet = 1e9f, trebleSet = 1e9f;
         private double saw;
         private final float[] echo;
@@ -92,6 +93,7 @@ final class Mixer {
         Strip(int rate) {
             this.rate = rate;
             echo = new float[rate];
+            guard = new Guard(rate);
             Arrays.fill(mins, 1e9);
             hp.pass(true, 500, rate);
             lp.pass(false, 2800, rate);
@@ -170,7 +172,7 @@ final class Mixer {
                 }
                 if (!playing) x = tail *= .985f;                // meredup, bukan terputus mendadak
                 for (int c = 0; c < 6; c++) cur[c] += (to[c] - cur[c]) * .002f;
-                x = treble.run(bass.run(x));
+                x = treble.run(bass.run(guard.run(x)));
                 if (m == 1) x = lp.run(hp.run(x)) * 1.8f;
                 else if (m == 2) {
                     saw += 55.0 / rate;
@@ -201,6 +203,121 @@ final class Mixer {
         }
     }
 
+    /** Penahan storing: menutup desis saat tidak bernyanyi, dan memotong nada dengung balik dari speaker. */
+    private static final class Guard {
+        private static final int N = 2048;
+        private final int rate;
+        private final Biquad rumble = new Biquad();
+        private final Biquad[] notch = new Biquad[5];
+        private final double[] at = new double[notch.length];
+        private final int[] left = new int[notch.length];       // sisa umur tiap pemotong, dalam blok analisis
+        private final float[] block = new float[N];
+        private final double[] re = new double[N], im = new double[N], window = new double[N];
+        private int fill, next;
+        private int same;                                       // sudah berapa blok nada murni ini bertahan
+        private double last;
+        private float env, gate = 1, duck = 1;
+        private int hold;
+
+        Guard(int rate) {
+            this.rate = rate;
+            rumble.pass(true, 80, rate);
+            for (int i = 0; i < N; i++) window[i] = .5 - .5 * Math.cos(2 * Math.PI * i / N);
+        }
+
+        float run(float x) {
+            x = rumble.run(x);
+            block[fill] = x;
+            if (++fill == N) {
+                fill = 0;
+                analyse();
+            }
+            for (int i = 0; i < notch.length; i++) if (left[i] > 0) x = notch[i].run(x);
+            float a = Math.abs(x);
+            env = a > env ? a : env * .9995f;
+            if (env > .006f) hold = rate / 4;
+            else if (hold > 0) hold--;
+            gate += hold > 0 ? (1 - gate) * .02f : (.06f - gate) * .0003f;   // buka 1 ms, tutup pelan
+            return x * gate * duck;
+        }
+
+        /** Dengung = satu nada murni yang diam di tempat. Suara orang selalu punya nada tambahan dan bergerak. */
+        private void analyse() {
+            for (int i = 0; i < notch.length; i++) if (left[i] > 0) left[i]--;
+            duck = Math.min(1, duck * 1.001f);                               // pulih kira-kira 0,2 dB tiap detik
+            for (int i = 0; i < N; i++) {
+                re[i] = block[i] * window[i];
+                im[i] = 0;
+            }
+            fft(re, im);
+            double total = 0, top = 0;
+            int k = 0;
+            for (int i = 4; i < N / 2 - 4; i++) {
+                double p = re[i] * re[i] + im[i] * im[i];
+                total += p;
+                if (p > top) {
+                    top = p;
+                    k = i;
+                }
+            }
+            double near = 0, centre = 0;
+            int wide = Math.max(3, k / 20);                                   // dengung terdiri dari beberapa nada yang sangat berdekatan
+            for (int i = Math.max(1, k - wide); i <= k + wide && i < N / 2; i++) {
+                double p = re[i] * re[i] + im[i] * im[i];
+                near += p;
+                centre += p * i;
+            }
+            double f = near > 0 ? centre / near * rate / N : 0;
+            boolean pure = near > 9 && total - near < near * .2;
+            if (pure) {
+                if (same > 0 && Math.abs(f - last) < f * .05) same++;
+                else {
+                    same = 1;
+                    last = f;
+                }
+            } else if (same > 0) same--;
+            if (!pure || same < (f > 1200 ? 6 : 50)) return;   // 0,25 detik; di wilayah suara orang 2 detik, supaya nada panjang aman
+            same = 0;
+            int slot = -1;
+            for (int i = 0; i < notch.length; i++) if (left[i] > 0 && Math.abs(at[i] - f) < f * .04) slot = i;
+            if (slot < 0) slot = next++ % notch.length;
+            if (left[slot] == 0 || at[slot] != f) {
+                notch[slot] = new Biquad();
+                notch[slot].notch(f, 4, rate);
+            }
+            at[slot] = f;
+            left[slot] = 30 * rate / N;
+            duck = Math.max(.4f, duck * .8f);
+        }
+
+        private static void fft(double[] re, double[] im) {
+            int n = re.length;
+            for (int i = 1, j = 0; i < n; i++) {
+                int bit = n >> 1;
+                for (; (j & bit) != 0; bit >>= 1) j ^= bit;
+                j ^= bit;
+                if (i < j) {
+                    double t = re[i]; re[i] = re[j]; re[j] = t;
+                    t = im[i]; im[i] = im[j]; im[j] = t;
+                }
+            }
+            for (int len = 2; len <= n; len <<= 1) {
+                double cr = Math.cos(-2 * Math.PI / len), ci = Math.sin(-2 * Math.PI / len);
+                for (int i = 0; i < n; i += len) {
+                    double wr = 1, wi = 0;
+                    for (int a = i, b = i + len / 2; a < i + len / 2; a++, b++) {
+                        double xr = re[b] * wr - im[b] * wi, xi = re[b] * wi + im[b] * wr;
+                        re[b] = re[a] - xr; im[b] = im[a] - xi;
+                        re[a] += xr; im[a] += xi;
+                        double t = wr * cr - wi * ci;
+                        wi = wr * ci + wi * cr;
+                        wr = t;
+                    }
+                }
+            }
+        }
+    }
+
     private static final class Biquad {
         private float b0 = 1, b1, b2, a1, a2, z1, z2;
 
@@ -223,6 +340,11 @@ final class Mixer {
         void pass(boolean high, double f, int rate) {
             double w = 2 * Math.PI * f / rate, c = Math.cos(w), al = Math.sin(w) / Math.sqrt(2), g = high ? 1 + c : 1 - c;
             set(g / 2, high ? -g : g, g / 2, 1 + al, -2 * c, 1 - al);
+        }
+
+        void notch(double f, double q, int rate) {
+            double w = 2 * Math.PI * f / rate, c = Math.cos(w), al = Math.sin(w) / (2 * q);
+            set(1, -2 * c, 1, 1 + al, -2 * c, 1 - al);
         }
 
         private void set(double n0, double n1, double n2, double d0, double d1, double d2) {

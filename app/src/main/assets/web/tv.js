@@ -344,6 +344,14 @@ function command(p, m) {
     case 'native': p.native = !!m.on && info.native; applyFx(p); break;
     case 'add': addSong(m.song, p.name, p.color, p.cid); break;
     case 'del': S.queue = S.queue.filter((s) => s.qid !== m.qid); render(); break;
+    case 'now':
+    case 'first': {
+      const s = S.queue.find((q) => q.qid === m.qid);
+      if (!s) break;
+      S.queue = S.queue.filter((q) => q !== s);
+      if (m.t === 'now') play(s); else { S.queue.unshift(s); render(); }
+      break;
+    }
     case 'play': togglePlay(); break;
     case 'again': again(); break;
     case 'full': setFull(m.on); break;

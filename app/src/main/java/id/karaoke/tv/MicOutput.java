@@ -6,6 +6,7 @@ import android.media.AudioFormat;
 import android.media.AudioManager;
 import android.media.AudioTimestamp;
 import android.media.AudioTrack;
+import android.os.Build;
 import android.os.Process;
 
 /** Memutar hasil Mixer lewat jalur suara latensi rendah milik Android. */
@@ -35,19 +36,31 @@ final class MicOutput extends Thread {
         interrupt();
     }
 
+    /** Jalur yang dicoba saat aplikasi dibuka; tiap merek TV punya jalur tercepat yang berbeda. */
+    private static final int[][] ROUTES = {
+            {AudioAttributes.USAGE_MEDIA, AudioTrack.PERFORMANCE_MODE_LOW_LATENCY},
+            {AudioAttributes.USAGE_GAME, AudioTrack.PERFORMANCE_MODE_LOW_LATENCY},
+            {AudioAttributes.USAGE_MEDIA, AudioTrack.PERFORMANCE_MODE_NONE},
+            {AudioAttributes.USAGE_GAME, AudioTrack.PERFORMANCE_MODE_NONE}};
+    private static final String[] NAMES = {"M+", "G+", "M", "G"};
+    private int route;
+    private String tried = "";
+
     @Override public void run() {
         Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO);
+        chooseRoute();
         while (!stopped) {
             try {
                 if (mixer.idle()) {
                     Thread.sleep(50);
                     continue;
                 }
-                play();
+                play(route, 0);
             } catch (InterruptedException e) {
                 return;
             } catch (RuntimeException e) {
                 e.printStackTrace();
+                route = 0;
                 try {
                     Thread.sleep(500);
                 } catch (InterruptedException stop) {
@@ -57,54 +70,84 @@ final class MicOutput extends Thread {
         }
     }
 
-    private void play() {
+    /** Memutar hening sebentar di tiap jalur, mengukur delay-nya, lalu memilih yang terpendek. */
+    private void chooseRoute() {
+        int best = Integer.MAX_VALUE;
+        for (int i = 0; i < ROUTES.length && !stopped && mixer.idle(); i++) {
+            int ms;
+            try {
+                ms = play(i, 1500);
+            } catch (RuntimeException e) {
+                ms = -1;
+            }
+            tried += (i == 0 ? "" : " ") + NAMES[i] + ms;
+            if (ms > 0 && ms < best - 4) {       // selisih kecil tidak berarti: utamakan yang lebih awal
+                best = ms;
+                route = i;
+            }
+        }
+    }
+
+    /** probeMs 0: mainkan mic sampai semua HP pergi. Selain itu: uji selama sekian ms. Hasilnya delay terakhir, -1 kalau tidak terukur. */
+    private int play(int way, int probeMs) {
         int min = AudioTrack.getMinBufferSize(rate, AudioFormat.CHANNEL_OUT_STEREO, AudioFormat.ENCODING_PCM_16BIT);
         AudioTrack track = new AudioTrack.Builder()
-                .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
+                .setAudioAttributes(new AudioAttributes.Builder().setUsage(ROUTES[way][0])
                         .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
                 .setAudioFormat(new AudioFormat.Builder().setSampleRate(rate).setEncoding(AudioFormat.ENCODING_PCM_16BIT)
                         .setChannelMask(AudioFormat.CHANNEL_OUT_STEREO).build())
-                .setPerformanceMode(AudioTrack.PERFORMANCE_MODE_LOW_LATENCY)
+                .setPerformanceMode(ROUTES[way][1])
                 .setTransferMode(AudioTrack.MODE_STREAM)
                 .setBufferSizeInBytes(Math.max(min, burst * 4 * 4))
                 .build();
+        int measured = -1;
         try {
             track.setBufferSizeInFrames(burst * 2);
-            float[] mix = new float[burst * 2];
-            short[] pcm = new short[burst * 2];
+            int chunk = Math.min(burst, rate / 200);            // paling banyak 5 ms sekali olah
+            float[] mix = new float[chunk * 2];
+            short[] pcm = new short[chunk * 2];
             AudioTimestamp ts = new AudioTimestamp();
-            long frames = 0;
-            int underruns = -1, blocks = 0, calm = 0;
+            long frames = 0, check = rate / 4, calm = 0, patience = 8L * rate;
+            int underruns = -1;
+            boolean shrunk = false;
             track.play();
-            while (!stopped && !mixer.idle()) {
-                mixer.render(mix, burst);
-                for (int i = 0; i < pcm.length; i++) pcm[i] = (short) (mix[i] * 32767);
-                if (track.write(pcm, 0, pcm.length) < 0) return; // keluaran berganti (mis. HDMI): buat ulang
-                frames += burst;
-                if (++blocks % 64 != 0) continue;
-                int now = track.getUnderrunCount();
-                // perangkat tidak sanggup sependek ini: tambah satu langkah saja
+            while (!stopped && (probeMs > 0 ? frames < (long) rate * probeMs / 1000 : !mixer.idle())) {
+                if (probeMs == 0) {
+                    mixer.render(mix, chunk);
+                    for (int i = 0; i < pcm.length; i++) pcm[i] = (short) (mix[i] * 32767);
+                }
+                if (track.write(pcm, 0, pcm.length) < 0) return -1; // keluaran berganti (mis. HDMI): buat ulang
+                frames += chunk;
+                calm += chunk;
+                if (frames < check) continue;
+                check = frames + rate / 4;
+                int now = track.getUnderrunCount(), size = track.getBufferSizeInFrames();
                 // underrun saat baru mulai (underruns < 0) wajar, jangan dihitung
-                int size = track.getBufferSizeInFrames();
                 if (underruns >= 0 && now > underruns) {
-                    track.setBufferSizeInFrames(Math.min(track.getBufferCapacityInFrames(), size + burst));
+                    if (shrunk) patience = Math.min(300L * rate, patience * 2); // tadi kependekan: jangan cepat-cepat dicoba lagi
+                    track.setBufferSizeInFrames(Math.min(track.getBufferCapacityInFrames(), size + burst / 2));
+                    shrunk = false;
                     calm = 0;
-                } else if (++calm * 64L * burst > 20L * rate && size > burst * 2) {
-                    track.setBufferSizeInFrames(size - burst);  // 20 detik mulus: coba pendekkan lagi
+                } else if (calm > patience && size > burst) {
+                    track.setBufferSizeInFrames(size - burst / 2);
+                    shrunk = true;
                     calm = 0;
                 }
                 underruns = now;
-                mixer.outputInfo = "penyangga " + track.getBufferSizeInFrames() * 1000 / rate + " ms, " + burst + "/" + rate
-                        + (track.getPerformanceMode() == AudioTrack.PERFORMANCE_MODE_LOW_LATENCY ? ", cepat" : ", biasa");
                 if (track.getTimestamp(ts)) {
                     long heard = ts.framePosition + (System.nanoTime() - ts.nanoTime) * rate / 1_000_000_000L;
-                    mixer.outputMs = (int) Math.max(0, Math.min(999, (frames - heard) * 1000 / rate));
-                } else {
-                    mixer.outputMs = track.getBufferSizeInFrames() * 1000 / rate;
+                    measured = (int) Math.max(0, Math.min(999, (frames - heard) * 1000 / rate));
                 }
+                if (probeMs > 0) continue;
+                mixer.outputMs = measured >= 0 ? measured : track.getBufferSizeInFrames() * 1000 / rate;
+                mixer.outputInfo = Build.MANUFACTURER + " " + Build.MODEL + " A" + Build.VERSION.RELEASE + ", " + NAMES[way]
+                        + (track.getPerformanceMode() == AudioTrack.PERFORMANCE_MODE_LOW_LATENCY ? " cepat" : " biasa")
+                        + ", antre " + track.getBufferSizeInFrames() * 1000 / rate + " ms, " + burst + "/" + rate
+                        + ", putus " + now + ", uji " + tried;
             }
         } finally {
             track.release();
         }
+        return measured;
     }
 }

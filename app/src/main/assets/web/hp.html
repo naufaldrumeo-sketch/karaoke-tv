@@ -11,6 +11,9 @@ html,body{height:100%;touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 #app{background:var(--backdrop) var(--bg);isolation:isolate;position:relative}
 #app::before{content:"";position:absolute;inset:0;background:var(--bg);opacity:.4;z-index:-1}
 #app{padding-top:env(safe-area-inset-top)}
+/* tanpa ini, mengetuk judul memunculkan panel pencarian Google */
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input{-webkit-user-select:text;user-select:text}
 body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
 main,#app{height:100dvh;max-width:560px;margin:auto;display:flex;flex-direction:column}
 button{cursor:pointer;background:none;border:0;padding:0}
@@ -70,6 +73,15 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
 .row .s{font-size:16px;color:var(--mut)}
 .row .lihat{flex:none;position:relative}
 .row .lihat .th{width:112px}
+#antre .buka{display:flex;align-items:center;gap:14px;flex:1;min-width:0;text-align:left;color:inherit}
+#antre .buka>div:last-child{flex:1;min-width:0}
+#antre .buka:active{opacity:.6}
+/* iPhone tidak punya layar penuh: halamannya yang digulir, supaya bilah browser mengecil sendiri */
+.gulir body{height:auto}
+.gulir #app{height:auto;min-height:calc(100lvh + 1px);padding-bottom:calc(69px + env(safe-area-inset-bottom))}
+.gulir #app .f1{min-height:auto}
+.gulir #app .scroll{overflow:visible}
+.gulir nav{position:fixed;left:0;right:0;bottom:0;z-index:4}
 #antre .th{width:92px;flex:none}
 #antre .row .t{font-size:19px}
 #antre .row .s{font-size:15px}
@@ -124,6 +136,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
       <div class="serif" id="m-title" style="font-size:30px"></div>
       <div class="lbl" id="m-hint" style="font-size:17px;text-align:center;padding:0 24px"></div>
       <div class="lbl" id="m-lat" style="font-size:15px"></div>
+      <div class="lbl" id="m-out" style="font-size:12px;text-align:center;padding:0 28px"></div>
     </div>
     <div class="kartu" style="padding-top:4px;padding-bottom:6px"><div id="preset" role="group" aria-label="Efek suara"></div><div id="sliders"></div></div>
   </section>

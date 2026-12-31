@@ -36,6 +36,13 @@ Update: 31 Des 2026. Status: versi pertama selesai dibangun, lolos uji otomatis 
 - Judul yang tidak muat otomatis jadi teks berjalan di TV dan HP; nomor versi tampil di layar awal TV dan tab Tema di HP (versi 1.12)
 - Ganti TV: pasang APK yang sama, isi ulang API key (tersimpan per TV), pindai QR baru. Minimal Android 8
 
+- Versi 1.21:
+  - Hasil 1.20 di TV asli: 193 ms (WiFi 3, proses 37, TV 153) lewat iPhone dengan jalur cepat; port pindah ke 8444, jadi dugaan 8443 terpakai benar. Soundbar tidak dipakai
+  - TV menguji 4 jalur keluaran suara saat aplikasi dibuka (M+, G+, M, G) dan memakai yang delay-nya terpendek; antrean memendek sendiri. Rincian (merek TV, jalur, antre, uji) tampil kecil di bawah angka delay pada tab Mic
+  - Penahan storing (Mixer.Guard): gerbang desis + pemotong nada dengung otomatis, tanpa menambah delay. Uji: uji/Storing.java. Dengung rendah (<1200 Hz) yang sangat keras baru sebagian tertahan, sengaja supaya nada panjang penyanyi tidak terpotong
+  - Mic iPhone kadang mati diam-diam (iOS memutus tanpa pemberitahuan): HP mendeteksi data nol/terputus, menyalakan ulang sendiri sampai 3 kali, lalu meminta ketukan. Satu AudioContext saja
+  - iPhone tidak punya layar penuh untuk web: halaman dibuat bergulir supaya bilah browser mengecil saat digeser ke atas
+  - Kartu antrean bisa diketuk: Putar sekarang, Jadikan berikutnya, Hapus. Teks tidak bisa diseleksi supaya panel pencarian Google tidak muncul
 - Versi 1.20: bawaan mic = Asli murni (echo, gema 0; bass, treble netral). Setelan lama di semua HP dikembalikan sekali ke Asli. Menggeser efek membuat tanda Asli mati; ketuk Asli untuk kembali murni
 - Versi 1.20: di TV asli muncul "TV belum tersambung ke WiFi" padahal WiFi menyala. Pesan itu dulu juga keluar saat port 8443 gagal dibuka. Penyebab pasti di TV belum dipastikan; dugaan: port masih dipegang sesi lama. Perbaikan: server lama dimatikan dulu, port cadangan 8444 sampai 8448, cara kedua membaca IP, pesan galat sesuai penyebab, coba lagi tiap 2 detik
 - Terlihat soundbar di bawah TV (user sempat bilang memakai speaker TV). Kalau soundbar dipakai, bisa menambah delay; perlu dipastikan

@@ -118,6 +118,7 @@ function kicked() {
   stopNative();
   if (stream) stream.getTracks().forEach((t) => t.stop());
   stream = null;
+  sick = false;
   $('app').hidden = true;
   $('masuk').hidden = false;
   fail('Karaoke sedang dipakai di tab lain. Tutup tab ini, atau tekan Nyalakan mic untuk pindah ke sini.');
@@ -125,18 +126,25 @@ function kicked() {
 
 let why = '', wakeUp = () => {};
 // ---------- jalur cepat: suara langsung ke mesin suara Android di TV ----------
+let audio = null;
+/** Satu AudioContext untuk semuanya; iPhone sering memutus salah satunya kalau ada dua. */
+function audioCtx() {
+  if (!audio || audio.state === 'closed') {
+    audio = new AudioContext({ sampleRate: 48000, latencyHint: 0 });
+    audio.siap = audio.audioWorklet ? audio.audioWorklet.addModule('mic-worklet.js') : Promise.resolve();
+    audio.siap.catch(() => {});
+  }
+  return audio;
+}
 let micSender = null, worker = null, micNode = null, fastFails = 0;
 async function startNative() {
   stopNative();
   if (!stream || !micSender || fastFails >= 3 || !window.AudioWorkletNode) return;
   const w = worker = new Worker('mic-worker.js'), sender = micSender;
   try {
-    if (!startNative.ctx) {
-      startNative.ctx = new AudioContext({ sampleRate: 48000, latencyHint: 0 });
-      await startNative.ctx.audioWorklet.addModule('mic-worklet.js');
-    }
-    const ctx = startNative.ctx;
-    await ctx.resume();
+    const ctx = audioCtx();
+    await ctx.siap;
+    if (ctx.state !== 'running') await Promise.race([ctx.resume(), new Promise((ok) => setTimeout(ok, 1500))]);
     if (worker !== w) return;
     const link = new MessageChannel();
     micNode = new AudioWorkletNode(ctx, 'mic', { numberOfInputs: 1, numberOfOutputs: 0, channelCount: 1, channelCountMode: 'explicit' });
@@ -196,7 +204,7 @@ function receive(m) {
   if (m.t === 'state') { S = m; render(); }
   if (m.t === 'msg') say(m.text, 6000);
   if (m.t === 'ganti') kicked();
-  if (m.t === 'lat') { latency = m.d; fast = m.fast; $('versi').dataset.o = m.o || ''; S.p = m.p; renderMic(); $('a-now').style.setProperty('--p', S.p + '%'); }
+  if (m.t === 'lat') { latency = m.d; fast = m.fast; $('m-out').textContent = m.o || ''; S.p = m.p; renderMic(); $('a-now').style.setProperty('--p', S.p + '%'); }
 }
 
 async function keepAwake() {
@@ -209,6 +217,7 @@ addEventListener('online', () => wakeUp());
 // Browser baru mengizinkan layar penuh setelah ada ketukan, jadi dipasang di ketukan pertama (dan sesudah keluar dari layar penuh).
 const root = document.documentElement;
 const canFull = !!root.requestFullscreen;
+root.classList.toggle('gulir', !canFull);
 let wantFull = store.get('penuh', true);
 function goFull() {
   if (canFull && wantFull && !document.fullscreenElement) root.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
@@ -236,9 +245,9 @@ function render() {
   $('app').style.setProperty('--me', `var(--s${me.color})`);
   document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.documentElement).getPropertyValue('--bg');
   TABS.forEach(([id]) => { $('t-' + id).hidden = id !== tab; });
-  $('nav').replaceChildren(...TABS.map(([id, n]) => el('button', { 'aria-current': id === tab ? 'page' : null, onclick: () => { tab = id; render(); if (id === 'cari') checkKey(); } }, n)));
+  $('nav').replaceChildren(...TABS.map(([id, n]) => el('button', { 'aria-current': id === tab ? 'page' : null, onclick: () => { tab = id; render(); scrollTo(0, 0); if (id === 'cari') checkKey(); } }, n)));
   $('perbarui').hidden = !S.update;
-  $('versi').textContent = S.version ? `Versi 1.${S.version} terpasang di TV. ${S.update ? 'Ada versi baru, pasang lewat tombol di atas.' : ''}${$('versi').dataset.o ? ' Suara TV: ' + $('versi').dataset.o + '.' : ''}` : '';
+  $('versi').textContent = S.version ? `Versi 1.${S.version} terpasang di TV. ${S.update ? 'Ada versi baru, pasang lewat tombol di atas.' : ''}` : '';
   renderMic();
   renderResults();
   renderQueue();
@@ -251,14 +260,15 @@ function renderMic() {
   $('m-play').hidden = $('m-skip').hidden = !S.now;
   $('m-play').replaceChildren(icon(S.playing ? 'pause' : 'play'));
   $('m-play').setAttribute('aria-label', S.playing ? 'Jeda' : 'Lanjutkan');
-  $('orb').setAttribute('aria-pressed', String(!!stream && micOn));
-  $('m-title').textContent = !online ? 'Terputus' : !stream ? 'Tanpa mic' : micOn ? 'Mic nyala' : 'Mic mati';
-  $('m-hint').textContent = !online ? (why || 'Menyambung lagi ke TV…') : !stream ? 'Ketuk untuk memakai mic' : micOn ? 'Ketuk untuk mematikan' : 'Ketuk untuk menyalakan';
-  $('m-lat').textContent = online && stream && latency ? `Delay ${latency[0] + latency[1] + latency[2]} ms: WiFi ${latency[0]}, proses ${latency[1]}, TV ${latency[2]}${fast ? ', jalur cepat' : ''}` : '';
+  $('orb').setAttribute('aria-pressed', String(!!stream && micOn && !sick));
+  $('m-title').textContent = !online ? 'Terputus' : !stream ? 'Tanpa mic' : sick ? 'Mic terputus' : micOn ? 'Mic nyala' : 'Mic mati';
+  $('m-hint').textContent = !online ? (why || 'Menyambung lagi ke TV…') : !stream ? 'Ketuk untuk memakai mic' : sick ? (heals < 3 ? 'Menyalakan ulang mic…' : 'Diputus oleh HP. Ketuk untuk menyalakan lagi') : micOn ? 'Ketuk untuk mematikan' : 'Ketuk untuk menyalakan';
+  $('m-lat').textContent = online && stream && !sick && latency ? `Delay ${latency[0] + latency[1] + latency[2]} ms: WiFi ${latency[0]}, proses ${latency[1]}, TV ${latency[2]}${fast ? ', jalur cepat' : ''}` : '';
 }
 
 $('orb').onclick = async () => {
   if (!online) { wakeUp(); return; }
+  if (stream && sick) { heal(true); return; }
   if (!stream) {
     try { await getMic(); online = false; await connect(); } catch (e) { say(REASONS[e.message] || e.message, 6000); if (inside && !online) reconnect(); }
   } else {
@@ -303,20 +313,75 @@ function renderFx() {
 }
 renderFx();
 
+// ---------- tingkat suara & penjaga mic ----------
+// iPhone memutus mic diam-diam (telepon, Siri, pindah aplikasi, layar mati): datanya jadi nol persis, tanpa pemberitahuan.
+let meterNode = null, analyser = null, riwayat = null, heard = 0, sick = false, heals = 0, healing = false;
+const samples = new Float32Array(512), past = new Float32Array(32768); // past: 0,7 detik terakhir, jadi tidak ada celah di antara pemeriksaan
 function watchLevel() {
-  const ctx = new AudioContext(), an = new AnalyserNode(ctx, { fftSize: 512 }), buf = new Float32Array(512);
-  ctx.createMediaStreamSource(stream).connect(an);
+  if (meterNode) meterNode.disconnect();
+  const ctx = audioCtx();
+  analyser = new AnalyserNode(ctx, { fftSize: 512 });
+  meterNode = ctx.createMediaStreamSource(stream);
+  riwayat = new AnalyserNode(ctx, { fftSize: past.length });
+  meterNode.connect(analyser);
+  meterNode.connect(riwayat);
+  if (ctx.state !== 'running') ctx.resume().catch(() => {});
+  heard = performance.now();
+}
+{
   const rings = [...$('orb').querySelectorAll('i')];
   let v = 0;
   (function loop() {
     requestAnimationFrame(loop);
-    if (tab !== 'mic' || !inside) return;
-    an.getFloatTimeDomainData(buf);
+    if (tab !== 'mic' || !inside || !analyser) return;
+    analyser.getFloatTimeDomainData(samples);
     let s = 0;
-    for (const x of buf) s += x * x;
-    v = Math.max(micOn ? Math.min(1, Math.sqrt(s / buf.length) * 5) : 0, v * 0.88);
+    for (const x of samples) s += x * x;
+    v = Math.max(micOn && !sick ? Math.min(1, Math.sqrt(s / samples.length) * 5) : 0, v * 0.88);
     rings.forEach((r, i) => { r.style.transform = `scale(${1 + v * 0.13 * (i + 1)})`; });
   })();
+}
+function checkMic() {
+  if (!inside || !stream || !analyser || !micOn || healing || document.visibilityState !== 'visible') { heard = performance.now(); return; }
+  const track = stream.getAudioTracks()[0];
+  riwayat.getFloatTimeDomainData(past);
+  if (audio.state === 'running' && track.readyState === 'live' && !track.muted && past.some((x) => x !== 0)) {
+    heard = performance.now();
+    if (sick) { sick = false; renderMic(); }
+    if (heals && performance.now() - healedAt > 20000) heals = 0;
+  } else if (performance.now() - heard > 2000) {
+    if (!sick) { sick = true; renderMic(); }
+    if (heals < 3) heal();
+  }
+}
+setInterval(checkMic, 400);
+let healedAt = 0;
+/** Menyalakan ulang mic. Setelah 3 kali gagal sendiri, menunggu ketukan karena iPhone kadang mewajibkannya. */
+async function heal(tapped = false) {
+  if (healing) return;
+  healing = true;
+  heals = tapped ? 0 : heals + 1;
+  healedAt = performance.now();
+  try {
+    stopNative();
+    if (meterNode) meterNode.disconnect();
+    stream.getTracks().forEach((t) => t.stop());
+    if (audio) audio.close().catch(() => {});
+    audio = null;
+    audioCtx().resume().catch(() => {});   // dibuat sebelum menunggu apa pun, selagi ketukan masih berlaku
+    await getMic();
+    const track = stream.getAudioTracks()[0];
+    track.enabled = micOn;
+    fastFails = 0;
+    if (online && micSender) {
+      await micSender.replaceTrack(track).catch(() => {});
+      startNative();
+    }
+  } catch (e) {
+    if (tapped) say(REASONS[e.message] || e.message, 6000);
+  }
+  heard = performance.now();
+  healing = false;
 }
 
 // ---------- cari ----------
@@ -360,14 +425,19 @@ $('cform').onsubmit = async (e) => {
   renderResults();
 };
 /** Gambar besar, supaya terlihat jelas apakah ini video karaoke sebelum dipilih. */
-function openBig(s) {
+function openBig(s, fromQueue) {
   const close = () => { $('besar').hidden = true; };
+  const act = (t) => () => { send({ t, qid: s.qid }); close(); };
   const queued = (S.now && S.now.id === s.id) || S.queue.some((q) => q.id === s.id);
   $('besar').replaceChildren(
     thumb(s.id, 'hqdefault'),
     el('div', { class: 'serif', style: 'font-size:28px' }, s.title),
     el('div', { class: 'lbl' }, tag(s), s.sub),
-    queued ? el('div', { class: 'lbl' }, 'Sudah dipilih') : el('button', { class: 'pill on', onclick: () => { send({ t: 'add', song: s }); close(); } }, 'Pilih lagu ini'),
+    ...(fromQueue ? [
+      el('button', { class: 'pill on', onclick: act('now') }, 'Putar sekarang'),
+      S.queue[0] && S.queue[0].qid !== s.qid ? el('button', { class: 'pill', onclick: act('first') }, 'Jadikan berikutnya') : null,
+      el('button', { class: 'pill', onclick: act('del') }, 'Hapus dari antrean')
+    ].filter(Boolean) : [queued ? el('div', { class: 'lbl' }, 'Sudah dipilih') : el('button', { class: 'pill on', onclick: () => { send({ t: 'add', song: s }); close(); } }, 'Pilih lagu ini')]),
     el('button', { class: 'pill', onclick: close }, 'Kembali'));
   $('besar').hidden = false;
 }
@@ -405,8 +475,7 @@ function renderQueue() {
   if (key === queueShown) return;
   queueShown = key;
   $('antre').replaceChildren(...S.queue.map((s) => el('div', { class: 'row' },
-    thumb(s.id),
-    el('div', null, runText(el('div', { class: 'serif t run' }), s.title), el('div', { class: 's clip' }, el('span', { style: `font-weight:500;color:var(--${s.color == null ? 'ink' : 's' + s.color});margin-right:12px` }, s.by), s.sub)),
+    el('button', { class: 'buka', 'aria-label': 'Buka ' + s.title, onclick: () => openBig(s, true) }, thumb(s.id), el('div', null, runText(el('div', { class: 'serif t run' }), s.title), el('div', { class: 's clip' }, el('span', { style: `font-weight:500;color:var(--${s.color == null ? 'ink' : 's' + s.color});margin-right:12px` }, s.by), s.sub))),
     (() => { const b = el('button', { class: 'x', 'aria-label': 'Hapus ' + s.title, onclick: () => send({ t: 'del', qid: s.qid }) }); b.innerHTML = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M4 4l12 12M16 4L4 16"/></svg>'; return b; })())));
 }
 $('b-play').onclick = () => send({ t: 'play' });

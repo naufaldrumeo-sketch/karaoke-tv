@@ -19,6 +19,7 @@ fit();
 
 let toastTimer;
 function toast(text, ms = 4000) {
+  if (S.full) return; // pesan penting tetap sampai ke HP
   $('toast').textContent = text;
   $('toast').hidden = false;
   clearTimeout(toastTimer);
@@ -41,7 +42,8 @@ const singerVar = (c) => `var(--s${c})`;
 
 function render() {
   document.documentElement.dataset.theme = S.theme;
-  $('stage').className = cari.open ? (S.now ? 'cari' : 'cari idle') : S.now ? '' : 'idle';
+  if (!S.now) S.full = false;
+  $('stage').className = cari.open ? (S.now ? 'cari' : 'cari idle') : !S.now ? 'idle' : S.full ? 'penuh' : '';
   $('idle').hidden = cari.open || !!S.now;
   $('main').hidden = cari.open || !S.now;
   $('cari').hidden = !cari.open;
@@ -76,9 +78,21 @@ const MENU = [
   ['skip', 'Lewati', () => next()],
   ['again', 'Ulangi', () => again()],
   ['stop', 'Stop', () => stop()],
+  ['full', 'Layar penuh', () => setFull(true)],
   ['find', 'Cari lagu', () => openSearch()],
   ['invite', 'Tambah orang', () => invite(true)]
 ];
+/** Video memenuhi layar, tanpa apa pun di atasnya. */
+function setFull(on) {
+  S.full = !!(on && S.now);
+  if (S.full) {
+    cari.open = menu.open = false;
+    invite(false);
+    $('toast').hidden = true;
+  }
+  render();
+}
+
 let inviteTimer;
 function invite(on) {
   $('ajak').hidden = !on;
@@ -233,7 +247,7 @@ setInterval(() => {
 const send = (p, m) => { if (p.dc && p.dc.readyState === 'open') p.dc.send(JSON.stringify(m)); };
 const tell = (text) => { toast(text, 6000); peers.forEach((p) => send(p, { t: 'msg', text })); };
 function broadcast() {
-  const m = { t: 'state', now: S.now, queue: S.queue, playing: S.playing, stopped: S.stopped, theme: S.theme, music: S.music, p: progress, update: !!release, version: info ? info.version : 0 };
+  const m = { t: 'state', now: S.now, queue: S.queue, playing: S.playing, stopped: S.stopped, full: S.full, theme: S.theme, music: S.music, p: progress, update: !!release, version: info ? info.version : 0 };
   peers.forEach((p) => send(p, m));
 }
 
@@ -332,6 +346,7 @@ function command(p, m) {
     case 'del': S.queue = S.queue.filter((s) => s.qid !== m.qid); render(); break;
     case 'play': togglePlay(); break;
     case 'again': again(); break;
+    case 'full': setFull(m.on); break;
     case 'stop': if (S.now) stop(); break;
     case 'skip': if (S.now) next(); break;
     case 'update': install(); break;
@@ -458,6 +473,11 @@ window.tvKey = (k) => {
   if (k === 'play') { togglePlay(); return ''; }
   if (k === 'next') { if (S.now) next(); return ''; }
   if (cari.open) { searchKey(k); render(); return ''; }
+  if (S.full) {
+    if (k === 'up' || k === 'down') setMusic(S.music + (k === 'up' ? 5 : -5));
+    if (k === 'back' || k === 'ok') setFull(false);
+    if (k !== 'ok') return '';
+  }
   if (!$('ajak').hidden && (k === 'back' || k === 'ok')) { invite(false); return ''; }
   if (S.now && (k === 'ok' || menu.open)) {
     clearTimeout(menuTimer);

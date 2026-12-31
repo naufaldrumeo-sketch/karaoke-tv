@@ -364,7 +364,8 @@ function renderQueue() {
   runText($('a-now'), S.now ? S.now.title : '', 'sweep');
   $('a-now').style.setProperty('--p', S.p + '%');
   $('a-btn').hidden = !S.now && !S.queue.length;
-  $('b-again').hidden = $('b-skip').hidden = $('b-stop').hidden = !S.now;
+  $('b-again').hidden = $('b-skip').hidden = $('b-stop').hidden = $('b-full').hidden = !S.now;
+  $('b-full').textContent = S.full ? 'Keluar dari layar penuh' : 'Layar penuh di TV';
   $('b-play').style.gridColumn = S.now ? '' : '1/-1';
   $('b-play').textContent = !S.now ? 'Putar antrean' : S.playing ? 'Jeda' : S.stopped ? 'Putar' : 'Lanjut';
   syncMusic();
@@ -382,6 +383,7 @@ $('b-play').onclick = () => send({ t: 'play' });
 $('b-again').onclick = () => send({ t: 'again' });
 $('m-play').onclick = () => send({ t: 'play' });
 $('b-skip').onclick = $('m-skip').onclick = () => send({ t: 'skip' });
+$('b-full').onclick = () => send({ t: 'full', on: !S.full });
 $('b-stop').onclick = () => send({ t: 'stop' });
 $('m-skip').append(icon('skip'));
 musicSlider('music');

@@ -20,6 +20,7 @@ const ICONS = {
   again: '<path d="M5.5 12a6.5 6.5 0 1 0 2.2-4.9M8 3.5v4h4" stroke-width="2"/>',
   stop: '<path d="M7 7h10v10H7z" fill="currentColor"/>',
   invite: '<circle cx="10" cy="8.5" r="3.5" stroke-width="2"/><path d="M4 19c.6-3.6 2.9-5.5 6-5.5 1.6 0 2.9.5 4 1.4M18 13v6M15 16h6" stroke-width="2"/>',
+  full: '<path d="M5 9.5V5h4.5M14.5 5H19v4.5M19 14.5V19h-4.5M9.5 19H5v-4.5" stroke-width="2"/>',
   find: '<circle cx="10.5" cy="10.5" r="5.5" stroke-width="2"/><path d="M15 15l4.5 4.5" stroke-width="2"/>'
 };
 function icon(name) {

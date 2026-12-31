@@ -24,6 +24,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-of
 .f1{flex:1;min-height:0}
 .scroll{overflow-y:auto;-webkit-overflow-scrolling:touch}
 .big{width:100%;min-height:62px;font-size:20px}
+.field:focus-visible{outline:0;border-bottom:2px solid var(--acc)}
+.field::placeholder{color:var(--mut);opacity:.7}
 .field{width:100%;background:none;border:0;border-bottom:1px solid var(--mut);border-radius:0;padding:0 0 8px;outline-offset:6px}
 .lbl{font-size:18px;color:var(--mut)}
 /* masuk */
@@ -120,7 +122,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
   <section id="t-cari" class="f1 col" hidden>
     <form id="cform" class="pad" style="padding-top:28px">
       <label class="lbl" for="q">Judul atau penyanyi</label>
-      <div style="display:flex;gap:14px;align-items:flex-end;margin-top:6px"><input id="q" class="field serif" style="font-size:32px" type="text" enterkeyhint="search" autocomplete="off"><button class="pill on">Cari</button></div>
+      <div style="display:flex;gap:14px;align-items:flex-end;margin-top:6px"><input id="q" class="field" style="font-size:20px;height:46px" placeholder="Contoh: sakit gigi" type="text" enterkeyhint="search" autocomplete="off"><button class="pill on">Cari</button></div>
     </form>
     <div class="f1 scroll pad" style="padding-top:14px;padding-bottom:20px"><div id="cnote" class="lbl" style="line-height:1.4"></div><div id="hasil"></div>
       <form id="kform" class="col" hidden style="padding-top:20px;gap:12px">

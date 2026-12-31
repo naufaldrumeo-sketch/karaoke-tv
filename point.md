@@ -25,6 +25,7 @@ Update: 31 Des 2026. Status: versi pertama selesai dibangun, lolos uji otomatis 
 - Ornamen tema dan bingkai video di layar bernyanyi, cari, dan HP (versi 1.9)
 - Thumbnail di hasil cari HP dan TV, ketuk di HP untuk memperbesar, label Karaoke / Belum tentu karaoke dari judul asli (versi 1.10)
 - Tambah orang: menu OK > Tambah orang (QR besar di kolom kanan, video tetap jalan). Pembaruan bisa dimulai dari HP di tab Tema (versi 1.10)
+- Font kolom cari di HP dikecilkan (versi 1.11)
 - Ganti TV: pasang APK yang sama, isi ulang API key (tersimpan per TV), pindai QR baru. Minimal Android 8
 
 ## Teknis

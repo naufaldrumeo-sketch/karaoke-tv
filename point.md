@@ -36,6 +36,8 @@ Update: 31 Des 2026. Status: versi pertama selesai dibangun, lolos uji otomatis 
 - Judul yang tidak muat otomatis jadi teks berjalan di TV dan HP; nomor versi tampil di layar awal TV dan tab Tema di HP (versi 1.12)
 - Ganti TV: pasang APK yang sama, isi ulang API key (tersimpan per TV), pindai QR baru. Minimal Android 8
 
+- RENCANA layar penuh (user minta 31 Des 23:38, mockup dulu): masuk lewat menu OK > Layar penuh, equalizer tiap mic tetap tampil, tombol Kembali = keluar dari layar penuh. Pilihan A: video diperbesar, equalizer di strip bawah. Pilihan B: video memenuhi layar, equalizer menumpang di atas video (bertentangan dengan aturan pemutar YouTube). Menunggu pilihan user
+
 ## Teknis
 - Satu APK Java tanpa pustaka tambahan: WebView + server kecil. HTTPS 8443 untuk HP, HTTP 8080 khusus localhost untuk halaman TV
 - Suara WebRTC (Opus mono, paket 10 ms) dari HP ke TV, dicampur dengan Web Audio

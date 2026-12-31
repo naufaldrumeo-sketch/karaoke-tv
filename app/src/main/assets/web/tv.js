@@ -94,7 +94,7 @@ function renderMenu() {
   if (!menu.open) return;
   $('menu').replaceChildren(...MENU.map(([ic, name], i) => {
     const paused = i === 0 && !S.playing;
-    return el('div', { class: i === menu.i ? 'f' : '' }, icon(paused ? 'play' : ic), paused ? 'Lanjutkan' : name);
+    return el('div', { class: i === menu.i ? 'f' : '' }, icon(paused ? 'play' : ic), paused ? (S.stopped ? 'Putar' : 'Lanjutkan') : name);
   }));
 }
 function menuKey(k) {
@@ -143,6 +143,7 @@ function loadApi() {
 async function play(song) {
   S.now = song;
   S.playing = true;
+  S.stopped = false;
   setProgress(0);
   render();
   clearTimeout(watchdog);
@@ -163,6 +164,7 @@ async function play(song) {
           if (data === YT.PlayerState.ENDED) next();
           if (data === YT.PlayerState.PLAYING || data === YT.PlayerState.PAUSED) {
             const on = data === YT.PlayerState.PLAYING;
+            if (on) S.stopped = false;
             if (on !== S.playing) { S.playing = on; renderMenu(); broadcast(); }
           }
         },
@@ -176,11 +178,22 @@ async function play(song) {
 
 function next() {
   const song = S.queue.shift();
-  if (song) play(song); else stop();
+  if (song) play(song); else home();
 }
 
-/** Menghentikan lagu dan kembali ke layar awal. Antrean tetap ada dan bisa diputar lagi. */
+/** Lagu berhenti dan kembali ke awal lagu, tetapi tetap di layar bernyanyi. */
 function stop() {
+  if (!S.now) return;
+  S.playing = false;
+  S.stopped = true;
+  clearTimeout(watchdog);
+  if (playerReady) { player.pauseVideo(); player.seekTo(0, true); }
+  setProgress(0);
+  render();
+}
+
+/** Kembali ke layar awal. Antrean tetap ada dan bisa diputar lagi. */
+function home() {
   S.now = null;
   S.playing = false;
   clearTimeout(watchdog);
@@ -191,7 +204,7 @@ function stop() {
 function addSong(s, by, color, cid) {
   if (!/^[\w-]{11}$/.test(s.id) || S.queue.length >= 100) return;
   const song = { qid: ++seq, id: s.id, title: String(s.title).slice(0, 90), sub: String(s.sub || '').slice(0, 60), by, color, cid };
-  if (S.now) { S.queue.push(song); render(); } else play(song);
+  if (S.now && !S.stopped) { S.queue.push(song); render(); } else play(song);
 }
 
 function again() {
@@ -220,7 +233,7 @@ setInterval(() => {
 const send = (p, m) => { if (p.dc && p.dc.readyState === 'open') p.dc.send(JSON.stringify(m)); };
 const tell = (text) => { toast(text, 6000); peers.forEach((p) => send(p, { t: 'msg', text })); };
 function broadcast() {
-  const m = { t: 'state', now: S.now, queue: S.queue, playing: S.playing, theme: S.theme, music: S.music, p: progress, update: !!release, version: info ? info.version : 0 };
+  const m = { t: 'state', now: S.now, queue: S.queue, playing: S.playing, stopped: S.stopped, theme: S.theme, music: S.music, p: progress, update: !!release, version: info ? info.version : 0 };
   peers.forEach((p) => send(p, m));
 }
 
@@ -400,7 +413,7 @@ function searchKey(k) {
     if (k === 'left') c.zone = 'keys';
     if (k === 'ok') {
       const s = c.list[c.i];
-      if (!S.queue.some((q) => q.id === s.id)) { toast(S.now ? 'Masuk antrean' : 'Diputar sekarang', 2000); addSong(s, 'TV', null); }
+      if (!S.queue.some((q) => q.id === s.id)) { toast(S.now && !S.stopped ? 'Masuk antrean' : 'Diputar sekarang', 2000); addSong(s, 'TV', null); }
     }
     return;
   }
@@ -445,6 +458,7 @@ window.tvKey = (k) => {
   }
   if (k === 'down' && !S.now) install();
   if (k === 'back') {
+    if (S.now && S.stopped) { home(); return ''; }
     if (!S.now || Date.now() - backAt < 3000) return 'exit';
     backAt = Date.now();
     toast('Tekan Kembali sekali lagi untuk keluar', 3000);

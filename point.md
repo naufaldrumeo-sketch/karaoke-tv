@@ -28,7 +28,7 @@ Update: 31 Des 2026. Status: versi pertama selesai dibangun, lolos uji otomatis 
 - HP menyambung sendiri kalau terputus; perkiraan delay tampil di tab Mic
 - TV mengecek versi baru di GitHub Releases, panah bawah untuk memasang
 - Volume mic dan volume musik terpisah (permintaan user, versi 1.8): slider Mic dan Musik di tab Mic, atau panah atas/bawah di remote untuk musik. Bawaan musik 60, mic 75; mic di atas 75 dikuatkan sampai 4x
-- Menu pemutar (versi 1.9): OK di remote saat lagu jalan membuka Jeda, Lewati, Ulangi, Stop, Cari lagu. Di HP ada di tab Mic (jeda, lewati) dan Antrean. Stop tidak menghapus antrean
+- Menu pemutar (versi 1.9): OK di remote saat lagu jalan membuka Jeda, Lewati, Ulangi, Stop, Cari lagu. Di HP ada di tab Mic (jeda, lewati) dan Antrean. Antrean tidak terhapus
 - Ornamen tema dan bingkai video di layar bernyanyi, cari, dan HP (versi 1.9)
 - Thumbnail di hasil cari HP dan TV, ketuk di HP untuk memperbesar, label Karaoke / Belum tentu karaoke dari judul asli (versi 1.10)
 - Tambah orang: menu OK > Tambah orang (QR besar di kolom kanan, video tetap jalan). Pembaruan bisa dimulai dari HP di tab Tema (versi 1.10)
@@ -55,6 +55,7 @@ Update: 31 Des 2026. Status: versi pertama selesai dibangun, lolos uji otomatis 
 - Sambung ulang HP dipercepat (dulu bisa >18 detik), tab ganda tidak lagi berebut sambungan (versi 1.12)
 - Temuan: di HP user slider Echo ~65 dan Delay ~73, jadi suara mengulang hampir 0,5 detik. Slider Delay diganti nama jadi "Jeda echo" (versi 1.12)
 - Bug 1.12-1.13: tab karaoke lama di HP yang sama merebut sambungan, tab baru terlempar dengan pesan "dibuka di tab lain". Diperbaiki di 1.14: sambung otomatis tidak boleh merebut, hanya tombol Nyalakan mic
+- Stop tetap di layar bernyanyi, tidak ke layar awal (permintaan user, versi 1.15). Kembali setelah Stop = ke layar awal. Memilih lagu saat berhenti = langsung diputar
 - Thumbnail juga di daftar Berikutnya, di HP dan TV (versi 1.13)
 - Kartu transparan di semua tab HP (permintaan user, versi 1.12)
 - Usul user: video diputar di HP lalu dikirim ke TV bersama suara mic. Belum bisa: browser HP tidak boleh merekam isi pemutar YouTube, dan iPhone tidak mendukung perekaman layar dari browser. Prinsipnya benar (musik dan suara tercampur sebelum dikirim)

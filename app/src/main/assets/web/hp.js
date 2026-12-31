@@ -308,13 +308,13 @@ function renderResults() {
 // ---------- antrean ----------
 let queueShown = '';
 function renderQueue() {
-  $('a-lbl').textContent = S.now ? 'Sedang diputar di TV' : 'Belum ada lagu diputar';
+  $('a-lbl').textContent = S.now ? (S.stopped ? 'Berhenti' : 'Sedang diputar di TV') : 'Belum ada lagu diputar';
   runText($('a-now'), S.now ? S.now.title : '', 'sweep');
   $('a-now').style.setProperty('--p', S.p + '%');
   $('a-btn').hidden = !S.now && !S.queue.length;
   $('b-again').hidden = $('b-skip').hidden = $('b-stop').hidden = !S.now;
   $('b-play').style.gridColumn = S.now ? '' : '1/-1';
-  $('b-play').textContent = !S.now ? 'Putar antrean' : S.playing ? 'Jeda' : 'Lanjut';
+  $('b-play').textContent = !S.now ? 'Putar antrean' : S.playing ? 'Jeda' : S.stopped ? 'Putar' : 'Lanjut';
   syncMusic();
   $('a-q').textContent = S.queue.length ? 'Berikutnya' : 'Antrean kosong. Buka Cari lagu untuk menambah.';
   // gambar ulang hanya kalau isinya berubah, supaya thumbnail tidak berkedip

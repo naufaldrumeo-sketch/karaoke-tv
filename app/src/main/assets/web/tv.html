@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="base.css">
 <style>
 html,body{height:100%;overflow:hidden}
+#layar{position:fixed;inset:0;overflow:hidden}
 #stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;background:var(--bg);overflow:hidden}
 .scr{position:absolute;inset:0}
 #vid{position:absolute;background:#000;left:64px;top:54px;width:1392px;height:783px}
@@ -58,6 +59,7 @@ html,body{height:100%;overflow:hidden}
 </style>
 </head>
 <body>
+<div id="layar">
 <div id="stage" class="idle">
   <section id="idle" class="scr">
     <div class="kiri backdrop">
@@ -95,6 +97,7 @@ html,body{height:100%;overflow:hidden}
   </section>
   <div id="vid"><div id="yt"></div></div>
   <div id="toast" hidden role="status"></div>
+</div>
 </div>
 <script src="qrcode.js"></script>
 <script src="common.js"></script>

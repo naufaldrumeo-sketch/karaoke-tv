@@ -30,6 +30,10 @@ Update: 31 Des 2026. Status: versi pertama selesai dibangun, lolos uji otomatis 
 - Secret SIGNING_KEY di repo sudah diisi user (31 Des 2026). Sesi Claude ditolak GitHub untuk mengatur secret maupun membuat rilis, sudah dicoba 31 Des 2026
 - Berkas SIGNING_KEY.txt dipegang user, wajib dipakai terus, jangan masuk repo
 
+## Hasil uji di TV asli
+- 31 Des 2026, versi 1.x di layar ASUS: tampilan ter-zoom (WebView melaporkan innerWidth 1920 padahal layar 960). Diperbaiki di versi 1.3
+- Ikon baru sejak 1.3: banner dan ikon adaptif, mikrofon emas di tirai beludru
+
 ## Belum dipastikan (perlu uji di perangkat asli)
 - Delay suara sebenarnya di TV
 - Izin mic di Safari iPhone dengan sertifikat buatan sendiri

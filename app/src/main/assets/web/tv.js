@@ -8,8 +8,12 @@ const peers = new Map();
 let info = null, release = null, seq = 0, progress = 0;
 
 // ---------- layar ----------
-function fit() { $('stage').style.transform = `scale(${Math.min(innerWidth / 1920, innerHeight / 1080)})`; }
-addEventListener('resize', fit);
+// Ukuran diambil dari kotak yang menempel di layar: innerWidth di WebView TV bisa ikut melebar mengikuti isi
+function fit() {
+  const { clientWidth: w, clientHeight: h } = $('layar'), k = Math.min(w / 1920, h / 1080);
+  if (k > 0) $('stage').style.transform = `translate(${(w - 1920 * k) / 2}px,${(h - 1080 * k) / 2}px) scale(${k})`;
+}
+new ResizeObserver(fit).observe($('layar'));
 fit();
 
 let toastTimer;

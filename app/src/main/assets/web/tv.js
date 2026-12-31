@@ -2,7 +2,7 @@
 const TV = { 'X-TV': '1' };
 const KEYS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 const MAX_PEERS = 8;
-const S = { now: null, queue: [], playing: false, theme: store.get('theme', 'beludru'), music: store.get('music', 80) };
+const S = { now: null, queue: [], playing: false, theme: store.get('theme', 'beludru'), music: store.get('music', 60) };
 const cari = { open: false, q: '', zone: 'keys', x: 0, y: 0, i: 0, list: [], note: '' };
 const peers = new Map();
 let info = null, release = null, seq = 0, progress = 0;
@@ -248,12 +248,19 @@ function command(p, m) {
     case 'skip': if (S.now) next(); break;
     case 'theme': setTheme(m.theme); break;
     case 'music':
-      S.music = Math.min(100, Math.max(0, m.v | 0));
-      store.set('music', S.music);
-      if (playerReady) player.setVolume(S.music);
+      setMusic(m.v | 0);
       break;
     case 'bye': drop(p); break;
   }
+}
+
+let musicTimer;
+function setMusic(v) {
+  S.music = Math.min(100, Math.max(0, v));
+  store.set('music', S.music);
+  if (playerReady) player.setVolume(S.music);
+  clearTimeout(musicTimer);
+  musicTimer = setTimeout(broadcast, 150);
 }
 
 function setTheme(id) {
@@ -357,6 +364,10 @@ window.tvKey = (k) => {
     const i = THEMES.findIndex((t) => t[0] === S.theme), t = THEMES[(i + (k === 'left' ? THEMES.length - 1 : 1)) % THEMES.length];
     setTheme(t[0]);
     toast('Tema ' + t[1], 1800);
+  }
+  if (S.now && (k === 'up' || k === 'down')) {
+    setMusic(S.music + (k === 'up' ? 5 : -5));
+    toast('Volume musik ' + S.music, 1500);
   }
   if (k === 'down' && !S.now && release) api('/api/install', TV, release).catch(() => toast('Pembaruan gagal dimulai.'));
   if (k === 'back') {

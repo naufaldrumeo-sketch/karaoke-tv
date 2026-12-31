@@ -56,7 +56,8 @@ const Mixer = (() => {
     return {
       fx(f) {
         const x = (k, d) => Math.min(100, Math.max(0, Number(f[k] ?? d) || 0)) / 100;
-        set(out.gain, Math.pow(x('volume', 75) / 0.75, 2));
+        const v = x('volume', 75);
+        set(out.gain, v <= 0.75 ? Math.pow(v / 0.75, 2) : 1 + (v - 0.75) * 12); // di atas 75 dikuatkan sampai 4x
         set(bass.gain, (x('bass', 50) - 0.5) * 24);
         set(treble.gain, (x('treble', 50) - 0.5) * 24);
         set(echo.gain, x('echo', 0) * 0.6);

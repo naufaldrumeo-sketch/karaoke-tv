@@ -19,6 +19,7 @@ Pencarian memakai YouTube Data API v3. Buat API key di Google Cloud Console, bat
 | --- | --- |
 | OK | Buka pencarian, pilih |
 | Panah kiri/kanan | Ganti tema |
+| Panah atas/bawah (saat bernyanyi) | Volume musik |
 | Panah bawah (saat menunggu) | Pasang versi baru |
 | Kembali | Tutup pencarian, keluar |
 

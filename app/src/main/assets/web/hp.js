@@ -1,6 +1,6 @@
 'use strict';
 const COLORS = ['Mawar', 'Giok', 'Champagne', 'Safir'];
-const SLIDERS = [['volume', 'Volume'], ['echo', 'Echo'], ['delay', 'Delay'], ['gema', 'Gema'], ['bass', 'Bass'], ['treble', 'Treble']];
+const SLIDERS = [['volume', 'Mic'], ['music', 'Musik'], ['echo', 'Echo'], ['delay', 'Delay'], ['gema', 'Gema'], ['bass', 'Bass'], ['treble', 'Treble']];
 const PRESETS = {
   Asli: { echo: 0, delay: 0, gema: 0, bass: 50, treble: 50 },
   Studio: { echo: 15, delay: 20, gema: 25, bass: 55, treble: 60 },
@@ -11,7 +11,7 @@ const PRESETS = {
 const me = Object.assign({ cid: Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join(''), name: '', color: 0, fx: { preset: 'Studio', volume: 75, ...PRESETS.Studio } }, store.get('me', {}));
 const save = () => store.set('me', me);
 let code = /^#\d{4}$/.test(location.hash) ? location.hash.slice(1) : store.get('code', '');
-let S = { now: null, queue: [], playing: false, theme: 'beludru', music: 80, p: 0 };
+let S = { now: null, queue: [], playing: false, theme: 'beludru', music: 60, p: 0 };
 let tab = 'mic', micOn = true, stream = null, pc = null, dc = null, online = false, inside = false, latency = 0, results = [], retry = 0, wake = null;
 
 const head = () => ({ 'X-Kode': code });
@@ -162,6 +162,22 @@ $('orb').onclick = async () => {
   renderMic();
 };
 
+/** Volume musik berlaku untuk semua orang, jadi nilainya mengikuti TV. */
+function musicSlider(id) {
+  const i = $(id) || el('input', { id, type: 'range', min: 0, max: 100 });
+  i.oninput = () => { S.music = Number(i.value); send({ t: 'music', v: S.music }); syncMusic(i); };
+  i.onchange = () => i.blur();
+  return i;
+}
+function syncMusic(from) {
+  ['music', 'music2'].forEach((id) => {
+    const i = $(id);
+    if (!i) return;
+    if (i !== from && document.activeElement !== i) i.value = S.music;
+    i.style.setProperty('--v', i.value + '%');
+  });
+}
+
 let fxTimer = 0;
 function pushFx() {
   if (!fxTimer) fxTimer = setTimeout(() => { fxTimer = 0; save(); send({ t: 'fx', fx: me.fx }); }, 60);
@@ -169,6 +185,7 @@ function pushFx() {
 function renderFx() {
   $('preset').replaceChildren(...Object.keys(PRESETS).map((n) => el('button', { 'aria-pressed': String(n === me.fx.preset), onclick: () => { Object.assign(me.fx, PRESETS[n], { preset: n }); renderFx(); pushFx(); } }, n)));
   $('sliders').replaceChildren(...SLIDERS.map(([k, n]) => {
+    if (k === 'music') return el('div', { class: 'sl' }, el('label', { for: 'music2' }, n), musicSlider('music2'));
     const i = el('input', { id: 'fx-' + k, type: 'range', min: 0, max: 100, value: me.fx[k], style: `--v:${me.fx[k]}%` });
     i.oninput = () => { me.fx[k] = Number(i.value); i.style.setProperty('--v', i.value + '%'); pushFx(); };
     return el('div', { class: 'sl' }, el('label', { for: 'fx-' + k }, n), i);
@@ -249,7 +266,7 @@ function renderQueue() {
   $('a-now').style.setProperty('--p', S.p + '%');
   $('a-btn').hidden = !S.now;
   $('b-play').textContent = S.playing ? 'Jeda' : 'Lanjutkan';
-  if (document.activeElement !== $('music')) { $('music').value = S.music; $('music').style.setProperty('--v', S.music + '%'); }
+  syncMusic();
   $('a-q').textContent = S.queue.length ? 'Berikutnya' : 'Antrean kosong. Buka Cari lagu untuk menambah.';
   $('antre').replaceChildren(...S.queue.map((s) => el('div', { class: 'row' },
     el('div', null, el('div', { class: 'serif t' }, s.title), el('div', { class: 's clip' }, el('span', { style: `font-weight:500;color:var(--${s.color == null ? 'ink' : 's' + s.color});margin-right:12px` }, s.by), s.sub)),
@@ -258,5 +275,5 @@ function renderQueue() {
 $('b-play').onclick = () => send({ t: 'play' });
 $('b-again').onclick = () => send({ t: 'again' });
 $('b-skip').onclick = () => send({ t: 'skip' });
-$('music').oninput = (e) => { e.target.style.setProperty('--v', e.target.value + '%'); send({ t: 'music', v: Number(e.target.value) }); };
+musicSlider('music');
 $('keluar').onclick = () => { inside = false; send({ t: 'bye' }); setTimeout(() => location.reload(), 200); };

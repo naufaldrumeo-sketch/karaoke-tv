@@ -14,12 +14,13 @@ Update: 31 Des 2026. Status: versi pertama selesai dibangun, lolos uji otomatis 
 
 ## Fitur yang sudah ada
 - HP masuk lewat QR (nama, warna), kode 4 angka, bisa masuk tanpa mic
-- Efek mic: Asli, Studio, Konser, Radio, Robot + Volume, Echo, Delay, Gema, Bass, Treble
+- Efek mic: Asli, Studio, Konser, Radio, Robot + Echo, Delay, Gema, Bass, Treble
   - Echo = pengulangan suara; Delay = jarak antar pengulangan; Gema = reverb/kesan ruangan
 - Cari lagu, tempel link YouTube, antrean bersama, jeda, ulangi, lewati, volume musik
 - Lagu berikutnya mulai sendiri; video yang tidak bisa diputar dilewati
 - HP menyambung sendiri kalau terputus; perkiraan delay tampil di tab Mic
 - TV mengecek versi baru di GitHub Releases, panah bawah untuk memasang
+- Volume mic dan volume musik terpisah (permintaan user, versi 1.8): slider Mic dan Musik di tab Mic, atau panah atas/bawah di remote untuk musik. Bawaan musik 60, mic 75; mic di atas 75 dikuatkan sampai 4x
 
 ## Teknis
 - Satu APK Java tanpa pustaka tambahan: WebView + server kecil. HTTPS 8443 untuk HP, HTTP 8080 khusus localhost untuk halaman TV

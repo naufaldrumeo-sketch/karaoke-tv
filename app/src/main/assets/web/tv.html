@@ -69,10 +69,12 @@ html,body{height:100%;overflow:hidden}
 #ajak{position:absolute;left:1500px;top:41px;width:368px;height:809px;background:var(--card);color:var(--cardink);padding:28px 24px;display:flex;flex-direction:column;gap:20px;font-size:27px;line-height:1.35}
 #qr3{width:320px;height:320px;background:#fff;padding:18px;flex:none}
 #qr3 svg{display:block;width:100%;height:100%}
-#menu{position:absolute;left:51px;bottom:36px;width:1418px;height:150px;background:var(--panel);display:grid;grid-template-columns:repeat(7,1fr);border:1px solid var(--line)}
+#menu{position:absolute;left:51px;bottom:36px;width:1418px;height:156px;padding:8px;gap:4px;display:grid;grid-template-columns:repeat(7,1fr);border:1px solid var(--line);border-radius:28px;overflow:hidden;isolation:isolate}
+/* lapisan kaca: warna panel tembus pandang, tetap jalan di WebView lama */
+#menu::before{content:"";position:absolute;inset:0;background:var(--panel);opacity:.6;z-index:-1}
 #menu div{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:28px;white-space:nowrap}
 #menu svg{width:52px;height:52px}
-#menu .f{background:var(--card);color:var(--cardink);font-weight:500}
+#menu .f{border-radius:20px;background:var(--card);color:var(--cardink);font-weight:500}
 #toast{position:absolute;left:50%;bottom:64px;transform:translateX(-50%);background:var(--acc);color:var(--onacc);font-size:36px;font-weight:500;padding:18px 44px;border-radius:44px;max-width:1500px;text-align:center}
 </style>
 </head>

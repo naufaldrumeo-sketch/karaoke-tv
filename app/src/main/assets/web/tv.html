@@ -53,15 +53,20 @@ html,body{height:100%;overflow:hidden}
 #qr2{width:164px;height:164px;background:#fff;padding:10px;flex:none}
 #qr2 svg{display:block;width:100%;height:100%}
 #cari .res{position:absolute;left:816px;top:64px;width:1024px}
-#ket{font-size:30px;padding-left:36px;height:60px}
-#hasil>div{height:124px;padding:0 36px;display:flex;align-items:center;justify-content:space-between;gap:32px;border-bottom:1px solid var(--line2)}
+#ket{font-size:30px;padding-left:14px;height:60px}
+#hasil>div{height:124px;padding:0 28px 0 14px;display:flex;align-items:center;justify-content:space-between;gap:26px;border-bottom:1px solid var(--line2)}
 #hasil .t{font-size:44px;font-weight:500;padding-bottom:6px;margin-bottom:-6px}
 #hasil .s{font-size:27px;opacity:.75;font-weight:400}
 #hasil .o{flex:none;font-size:30px}
-#hasil .l{min-width:0}
-#sedang{position:absolute;left:852px;bottom:56px;width:580px;font-size:28px}
+#hasil .l{min-width:0;flex:1}
+#hasil .th{width:176px;flex:none}
+#hasil .f .tag{color:inherit}
+#sedang{position:absolute;left:830px;bottom:56px;width:580px;font-size:28px}
 #sedang .t{font-size:50px}
-#menu{position:absolute;left:51px;bottom:36px;width:1418px;height:150px;background:var(--panel);display:grid;grid-template-columns:repeat(5,1fr);border:1px solid var(--line)}
+#ajak{position:absolute;left:1500px;top:41px;width:368px;height:809px;background:var(--card);color:var(--cardink);padding:28px 24px;display:flex;flex-direction:column;gap:20px;font-size:27px;line-height:1.35}
+#qr3{width:320px;height:320px;background:#fff;padding:18px;flex:none}
+#qr3 svg{display:block;width:100%;height:100%}
+#menu{position:absolute;left:51px;bottom:36px;width:1418px;height:150px;background:var(--panel);display:grid;grid-template-columns:repeat(6,1fr);border:1px solid var(--line)}
 #menu div{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:30px}
 #menu svg{width:52px;height:52px}
 #menu .f{background:var(--card);color:var(--cardink);font-weight:500}
@@ -91,10 +96,11 @@ html,body{height:100%;overflow:hidden}
   </section>
   <section id="main" class="scr" hidden>
     <div id="singers"></div>
-    <div id="hint" class="mut">OK: menu lagu<br>Atas/bawah: volume musik</div>
+    <div id="hint" class="mut">OK: menu, tambah orang<br>Atas/bawah: volume musik</div>
     <div id="judul"><h1 class="serif sweep clip" id="jt" style="margin-top:0"></h1><div id="ja" class="clip"></div></div>
     <div id="next"></div>
     <div id="menu" hidden></div>
+    <div id="ajak" hidden><div class="serif" style="font-size:44px;line-height:1.1">Pindai untuk ikut bernyanyi</div><div id="qr3"></div><div><div id="alamat2" style="font-weight:500"></div>Pakai WiFi yang sama. Kalau ada peringatan keamanan, pilih Lanjutan, lalu lanjutkan.</div><div>Tekan Kembali untuk menutup</div></div>
   </section>
   <section id="cari" class="scr" hidden>
     <div class="kb">

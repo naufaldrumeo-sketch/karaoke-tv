@@ -77,8 +77,16 @@ const MENU = [
   ['skip', 'Lewati', () => next()],
   ['again', 'Ulangi', () => again()],
   ['stop', 'Stop', () => stop()],
-  ['find', 'Cari lagu', () => openSearch()]
+  ['find', 'Cari lagu', () => openSearch()],
+  ['invite', 'Tambah orang', () => invite(true)]
 ];
+let inviteTimer;
+function invite(on) {
+  $('ajak').hidden = !on;
+  clearTimeout(inviteTimer);
+  if (on) inviteTimer = setTimeout(() => invite(false), 90000);
+}
+
 let menuTimer;
 function renderMenu() {
   if (!S.now) menu.open = false;
@@ -116,7 +124,8 @@ function renderCari() {
     const on = cari.zone === 'list' && from + k === cari.i;
     const queued = S.queue.some((q) => q.id === s.id) || (S.now && S.now.id === s.id);
     return el('div', { class: on ? 'f' : '' },
-      el('div', { class: 'l' }, el('div', { class: 'serif t clip' }, s.title), el('div', { class: 's clip' }, s.sub)),
+      thumb(s.id),
+      el('div', { class: 'l' }, el('div', { class: 'serif t clip' }, s.title), el('div', { class: 's clip' }, tag(s), s.sub)),
       queued ? el('div', { class: 'o' }, 'Dipilih') : on ? el('div', { class: 'o' }, 'OK untuk pilih') : null);
   }));
   $('sedang').replaceChildren(...(S.now ? [el('div', { class: 'mut' }, 'Sedang diputar'), el('div', { class: 'serif t clip' }, S.now.title)] : []));
@@ -212,7 +221,7 @@ setInterval(() => {
 const send = (p, m) => { if (p.dc && p.dc.readyState === 'open') p.dc.send(JSON.stringify(m)); };
 const tell = (text) => { toast(text, 6000); peers.forEach((p) => send(p, { t: 'msg', text })); };
 function broadcast() {
-  const m = { t: 'state', now: S.now, queue: S.queue, playing: S.playing, theme: S.theme, music: S.music, p: progress };
+  const m = { t: 'state', now: S.now, queue: S.queue, playing: S.playing, theme: S.theme, music: S.music, p: progress, update: !!release };
   peers.forEach((p) => send(p, m));
 }
 
@@ -294,6 +303,7 @@ function command(p, m) {
     case 'again': again(); break;
     case 'stop': if (S.now) stop(); break;
     case 'skip': if (S.now) next(); break;
+    case 'update': install(); break;
     case 'theme': setTheme(m.theme); break;
     case 'music':
       setMusic(m.v | 0);
@@ -407,6 +417,7 @@ window.tvKey = (k) => {
   if (k === 'play') { togglePlay(); return ''; }
   if (k === 'next') { if (S.now) next(); return ''; }
   if (cari.open) { searchKey(k); render(); return ''; }
+  if (!$('ajak').hidden && (k === 'back' || k === 'ok')) { invite(false); return ''; }
   if (S.now && (k === 'ok' || menu.open)) {
     clearTimeout(menuTimer);
     menuTimer = setTimeout(() => { menu.open = false; renderMenu(); }, 8000);
@@ -424,7 +435,7 @@ window.tvKey = (k) => {
     setMusic(S.music + (k === 'up' ? 5 : -5));
     toast('Volume musik ' + S.music, 1500);
   }
-  if (k === 'down' && !S.now && release) api('/api/install', TV, release).catch(() => toast('Pembaruan gagal dimulai.'));
+  if (k === 'down' && !S.now) install();
   if (k === 'back') {
     if (!S.now || Date.now() - backAt < 3000) return 'exit';
     backAt = Date.now();
@@ -448,6 +459,8 @@ async function refreshInfo() {
         const url = `https://${i.ip}:${i.port}`;
         $('qr').replaceChildren(qrSvg(url + '/#' + i.code));
         $('qr2').replaceChildren(qrSvg(url + '/#' + i.code));
+        $('qr3').replaceChildren(qrSvg(url + '/#' + i.code));
+        $('alamat2').textContent = `${url.slice(8)}, kode ${i.code}`;
         $('alamat').textContent = `${url.slice(8)}, kode ${i.code}`;
       } else {
         $('qr').replaceChildren();
@@ -458,12 +471,17 @@ async function refreshInfo() {
   } catch (e) { /* dicoba lagi pada putaran berikutnya */ }
 }
 
+function install() {
+  if (release) api('/api/install', TV, release).catch(() => toast('Pembaruan gagal dimulai.'));
+}
+
 async function checkRelease() {
   try {
     const r = await api('/api/release', TV);
     const apk = (r.assets || []).find((a) => a.name.endsWith('.apk'));
     release = apk && info && Number(String(r.tag_name).replace(/\D/g, '')) > info.version ? apk.browser_download_url : null;
     $('baru').hidden = !release;
+    broadcast();
   } catch (e) { /* tanpa internet: lewati */ }
 }
 
@@ -472,7 +490,7 @@ async function checkRelease() {
   await refreshInfo();
   setInterval(refreshInfo, 10000);
   checkRelease();
-  setInterval(checkRelease, 6 * 3600 * 1000);
+  setInterval(checkRelease, 30 * 60 * 1000);
   for (;;) {
     try {
       const j = await api('/api/next', TV);

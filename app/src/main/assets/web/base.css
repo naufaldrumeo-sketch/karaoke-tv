@@ -12,6 +12,9 @@ button,input{font:inherit;color:inherit}
 .logo b,.logo i{font-family:Damion,cursive;font-weight:400;font-style:normal;font-variation-settings:normal;letter-spacing:0;color:var(--acc)}
 .logo b{font-family:Limelight,serif;font-size:1.62em;line-height:.9;margin-left:-.075em}
 .logo i{display:block;font-size:.88em;margin-top:.12em}
+.th{display:block;aspect-ratio:16/9;object-fit:cover;background:var(--panel)}
+.tag{color:var(--acc);font-weight:500;margin-right:.7em}
+.tag.ragu{color:var(--mut);font-style:italic;font-weight:400}
 .mut{color:var(--mut)}
 .clip{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .backdrop{background:var(--backdrop) var(--bg)}

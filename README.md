@@ -23,6 +23,10 @@ Pencarian memakai YouTube Data API v3. Buat API key di Google Cloud Console, bat
 | Panah bawah (saat menunggu) | Pasang versi baru |
 | Kembali | Tutup pencarian, keluar |
 
+## Ganti TV
+
+Pasang APK di TV baru, buka, lalu pindai QR-nya. API key, tema, dan volume tersimpan per TV, jadi API key diisi sekali lagi. Butuh Android 8 ke atas.
+
 ## Struktur
 
 - `app/src/main/java`: `Server` (HTTPS untuk HP, HTTP lokal untuk TV), `Cert`, `MainActivity`, `InstallReceiver`

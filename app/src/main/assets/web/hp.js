@@ -138,6 +138,7 @@ function render() {
   document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.documentElement).getPropertyValue('--bg');
   TABS.forEach(([id]) => { $('t-' + id).hidden = id !== tab; });
   $('nav').replaceChildren(...TABS.map(([id, n]) => el('button', { 'aria-current': id === tab ? 'page' : null, onclick: () => { tab = id; render(); if (id === 'cari') checkKey(); } }, n)));
+  $('perbarui').hidden = !S.update;
   renderMic();
   renderResults();
   renderQueue();
@@ -244,7 +245,7 @@ $('cform').onsubmit = async (e) => {
     const id = videoId(q);
     if (id) {
       const v = await api('/api/video?id=' + id, head());
-      results = [{ id, title: cleanTitle(v.title), sub: decode(v.author_name) }];
+      results = [toSong(id, v.title, v.author_name)];
     } else results = parseSearch(await api('/api/search?q=' + encodeURIComponent(q), head()));
     $('cnote').textContent = results.length ? '' : 'Tidak ada hasil. Coba kata lain.';
   } catch (x) {
@@ -253,11 +254,24 @@ $('cform').onsubmit = async (e) => {
   }
   renderResults();
 };
+/** Gambar besar, supaya terlihat jelas apakah ini video karaoke sebelum dipilih. */
+function openBig(s) {
+  const close = () => { $('besar').hidden = true; };
+  const queued = (S.now && S.now.id === s.id) || S.queue.some((q) => q.id === s.id);
+  $('besar').replaceChildren(
+    thumb(s.id, 'hqdefault'),
+    el('div', { class: 'serif', style: 'font-size:28px' }, s.title),
+    el('div', { class: 'lbl' }, tag(s), s.sub),
+    queued ? el('div', { class: 'lbl' }, 'Sudah dipilih') : el('button', { class: 'pill on', onclick: () => { send({ t: 'add', song: s }); close(); } }, 'Pilih lagu ini'),
+    el('button', { class: 'pill', onclick: close }, 'Kembali'));
+  $('besar').hidden = false;
+}
 function renderResults() {
   $('hasil').replaceChildren(...results.map((s) => {
     const playing = S.now && S.now.id === s.id, q = S.queue.find((x) => x.id === s.id);
     return el('div', { class: 'row' },
-      el('div', null, el('div', { class: 'serif t' }, s.title), el('div', { class: 's clip' }, s.sub)),
+      el('button', { class: 'lihat', 'aria-label': 'Perbesar gambar ' + s.title, onclick: () => openBig(s) }, thumb(s.id)),
+      el('div', null, el('div', { class: 'serif t' }, s.title), el('div', { class: 's clip' }, tag(s), s.sub)),
       playing ? el('span', { class: 'lbl', style: 'font-size:16px' }, 'Diputar')
         : el('button', { class: 'pill' + (q ? ' on' : ''), 'aria-label': (q ? 'Batalkan ' : 'Pilih ') + s.title, onclick: () => send(q ? { t: 'del', qid: q.qid } : { t: 'add', song: s }) }, q ? 'Dipilih' : 'Pilih'));
   }));
@@ -285,4 +299,5 @@ $('b-skip').onclick = $('m-skip').onclick = () => send({ t: 'skip' });
 $('b-stop').onclick = () => send({ t: 'stop' });
 $('m-skip').append(icon('skip'));
 musicSlider('music');
+$('perbarui').onclick = () => { send({ t: 'update' }); say('TV mengunduh versi baru. Setelah itu, konfirmasi pemasangan dengan remote.', 8000); };
 $('keluar').onclick = () => { inside = false; send({ t: 'bye' }); setTimeout(() => location.reload(), 200); };

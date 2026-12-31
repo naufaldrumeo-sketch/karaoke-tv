@@ -19,6 +19,7 @@ const ICONS = {
   skip: '<path d="M6 6v12l9-6z" fill="currentColor"/><path d="M18 6v12" stroke-width="2.6"/>',
   again: '<path d="M5.5 12a6.5 6.5 0 1 0 2.2-4.9M8 3.5v4h4" stroke-width="2"/>',
   stop: '<path d="M7 7h10v10H7z" fill="currentColor"/>',
+  invite: '<circle cx="10" cy="8.5" r="3.5" stroke-width="2"/><path d="M4 19c.6-3.6 2.9-5.5 6-5.5 1.6 0 2.9.5 4 1.4M18 13v6M15 16h6" stroke-width="2"/>',
   find: '<circle cx="10.5" cy="10.5" r="5.5" stroke-width="2"/><path d="M15 15l4.5 4.5" stroke-width="2"/>'
 };
 function icon(name) {
@@ -69,9 +70,13 @@ function cleanTitle(raw) {
   return (out.length > 1 ? out : text).slice(0, 90);
 }
 
-const parseSearch = (j) => (j.items || []).filter((i) => i.id && i.id.videoId).map((i) => ({
-  id: i.id.videoId, title: cleanTitle(i.snippet.title), sub: decode(i.snippet.channelTitle)
-}));
+/** Judul asli menyebut karaoke? Kata itu dibuang dari judul, jadi ditampilkan sebagai label. */
+const isKaraoke = (raw) => /karaoke|instrumental|minus one|tanpa vo[ck]al|no vocal/i.test(raw);
+const toSong = (id, title, channel) => ({ id, title: cleanTitle(title), sub: decode(channel), ok: isKaraoke(title) });
+const parseSearch = (j) => (j.items || []).filter((i) => i.id && i.id.videoId)
+  .map((i) => toSong(i.id.videoId, i.snippet.title, i.snippet.channelTitle));
+const thumb = (id, size = 'mqdefault') => el('img', { class: 'th', src: `https://i.ytimg.com/vi/${id}/${size}.jpg`, alt: '', onerror: (e) => { e.target.style.visibility = 'hidden'; } });
+const tag = (s) => el('span', { class: s.ok ? 'tag' : 'tag ragu' }, s.ok ? 'Karaoke' : 'Belum tentu karaoke');
 
 /** Menunggu alamat jaringan terkumpul, supaya cukup sekali bertukar pesan. */
 const gathered = (pc, ms) => new Promise((ok) => {

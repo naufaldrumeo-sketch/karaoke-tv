@@ -23,6 +23,9 @@ Update: 31 Des 2026. Status: versi pertama selesai dibangun, lolos uji otomatis 
 - Volume mic dan volume musik terpisah (permintaan user, versi 1.8): slider Mic dan Musik di tab Mic, atau panah atas/bawah di remote untuk musik. Bawaan musik 60, mic 75; mic di atas 75 dikuatkan sampai 4x
 - Menu pemutar (versi 1.9): OK di remote saat lagu jalan membuka Jeda, Lewati, Ulangi, Stop, Cari lagu. Di HP ada di tab Mic (jeda, lewati) dan Antrean. Stop tidak menghapus antrean
 - Ornamen tema dan bingkai video di layar bernyanyi, cari, dan HP (versi 1.9)
+- Thumbnail di hasil cari HP dan TV, ketuk di HP untuk memperbesar, label Karaoke / Belum tentu karaoke dari judul asli (versi 1.10)
+- Tambah orang: menu OK > Tambah orang (QR besar di kolom kanan, video tetap jalan). Pembaruan bisa dimulai dari HP di tab Tema (versi 1.10)
+- Ganti TV: pasang APK yang sama, isi ulang API key (tersimpan per TV), pindai QR baru. Minimal Android 8
 
 ## Teknis
 - Satu APK Java tanpa pustaka tambahan: WebView + server kecil. HTTPS 8443 untuk HP, HTTP 8080 khusus localhost untuk halaman TV
@@ -37,6 +40,7 @@ Update: 31 Des 2026. Status: versi pertama selesai dibangun, lolos uji otomatis 
 ## Hasil uji di TV asli
 - 31 Des 2026, versi 1.x di layar ASUS: tampilan ter-zoom (WebView melaporkan innerWidth 1920 padahal layar 960). Diperbaiki di versi 1.3
 - Versi 1.8 di TV asli: tampilan pas, video YouTube jalan, mic masuk tapi terasa delay. Diukur di simulasi: jalur aplikasi sekitar 60 ms sebelum keluar ke speaker. Versi 1.9: WiFi lock latensi rendah, buffer suara terkecil, compressor 6 ms diganti, preset bawaan Asli, rincian delay (WiFi/proses/TV) tampil di tab Mic. Hasil di TV asli belum diketahui
+- API key YouTube sudah dibuat dan pencarian jalan di perangkat asli (31 Des 2026)
 - Suara keluar lewat speaker bawaan TV (bukan Bluetooth), jadi delay bukan dari Bluetooth. Menunggu rincian angka delay versi 1.9 dari user
 - Kalau masih telat: pertimbangkan mesin suara native Android sebagai pengganti Web Audio
 - Ikon baru sejak 1.3: banner dan ikon adaptif, mikrofon emas di tirai beludru

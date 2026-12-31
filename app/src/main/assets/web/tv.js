@@ -1,0 +1,414 @@
+'use strict';
+const TV = { 'X-TV': '1' };
+const KEYS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+const MAX_PEERS = 8;
+const S = { now: null, queue: [], playing: false, theme: store.get('theme', 'beludru'), music: store.get('music', 80) };
+const cari = { open: false, q: '', zone: 'keys', x: 0, y: 0, i: 0, list: [], note: '' };
+const peers = new Map();
+let info = null, release = null, seq = 0, progress = 0;
+
+// ---------- layar ----------
+function fit() { $('stage').style.transform = `scale(${Math.min(innerWidth / 1920, innerHeight / 1080)})`; }
+addEventListener('resize', fit);
+fit();
+
+let toastTimer;
+function toast(text, ms = 4000) {
+  $('toast').textContent = text;
+  $('toast').hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { $('toast').hidden = true; }, ms);
+}
+
+function qrSvg(text) {
+  const q = qrcode(0, 'M');
+  q.addData(text);
+  q.make();
+  const n = q.getModuleCount();
+  let d = '';
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += `M${x} ${y}h1v1h-1z`;
+  const box = document.createElement('div');
+  box.innerHTML = `<svg viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges" role="img" aria-label="Kode QR untuk masuk"><path d="${d}"/></svg>`;
+  return box.firstChild;
+}
+
+const singerVar = (c) => `var(--s${c})`;
+
+function render() {
+  document.documentElement.dataset.theme = S.theme;
+  $('stage').className = cari.open ? (S.now ? 'cari' : 'cari idle') : S.now ? '' : 'idle';
+  $('idle').hidden = cari.open || !!S.now;
+  $('main').hidden = cari.open || !S.now;
+  $('cari').hidden = !cari.open;
+
+  const people = [...peers.values()].filter((p) => p.ready);
+  $('siap').textContent = people.length ? 'Tekan OK di remote untuk cari lagu. Sudah bergabung:' : 'Belum ada HP yang bergabung. Tekan OK untuk cari lagu dengan remote.';
+  $('names').replaceChildren(...people.map((p) => el('span', { style: 'color:' + singerVar(p.color) }, p.name)));
+
+  if (S.now) {
+    const t = S.now.title;
+    $('jt').textContent = t;
+    $('jt').style.fontSize = Math.max(58, Math.min(136, (S.now.sub ? 940 : 1392) / (t.length * 0.54))) + 'px';
+    $('ja').textContent = S.now.sub || '';
+    const n = S.queue[0];
+    $('next').replaceChildren(...(n ? [
+      el('div', { class: 'mut clip' }, 'Berikutnya, ', el('span', { style: n.color == null ? 'color:var(--ink)' : 'color:' + singerVar(n.color) }, n.by)),
+      el('div', { class: 'serif t' }, n.title),
+      S.queue[1] ? el('div', { class: 'mut clip', style: 'margin-top:6px' }, 'lalu ' + S.queue[1].title) : null
+    ].filter(Boolean) : [el('div', { class: 'mut' }, 'Antrean kosong')]));
+  }
+  $('singers').className = people.length > 3 ? 'rapat' : '';
+  $('singers').replaceChildren(...people.map((p) => el('div', null, el('div', { class: 'serif n clip', style: 'color:' + singerVar(p.color) }, p.name), p.strip ? p.canvas : null)));
+  if (cari.open) renderCari();
+  broadcast();
+}
+
+function renderCari() {
+  $('q').firstChild.textContent = cari.q || '\u00a0';
+  const f = (x, y) => (cari.zone === 'keys' && cari.x === x && cari.y === y ? 'f' : '');
+  const wide = (x) => cari.zone === 'keys' && cari.y === 6 && Math.floor(cari.x / 2) === x;
+  $('keys').replaceChildren(
+    ...[...KEYS].map((k, i) => el('div', { class: f(i % 6, Math.floor(i / 6)) }, k)),
+    ...['Spasi', 'Hapus', 'Cari'].map((k, i) => el('div', { class: 'w' + (i === 2 ? ' go' : '') + (wide(i) ? ' f' : '') }, k)));
+  $('ket').textContent = cari.note || (cari.list.length ? 'Versi karaoke di YouTube' : 'Hasil pencarian muncul di sini');
+  const from = Math.max(0, Math.min(cari.i - 2, cari.list.length - 5));
+  $('hasil').replaceChildren(...cari.list.slice(from, from + 5).map((s, k) => {
+    const on = cari.zone === 'list' && from + k === cari.i;
+    const queued = S.queue.some((q) => q.id === s.id) || (S.now && S.now.id === s.id);
+    return el('div', { class: on ? 'f' : '' },
+      el('div', { class: 'l' }, el('div', { class: 'serif t clip' }, s.title), el('div', { class: 's clip' }, s.sub)),
+      queued ? el('div', { class: 'o' }, 'Dipilih') : on ? el('div', { class: 'o' }, 'OK untuk pilih') : null);
+  }));
+  $('sedang').replaceChildren(...(S.now ? [el('div', { class: 'mut' }, 'Sedang diputar'), el('div', { class: 'serif t clip' }, S.now.title)] : []));
+}
+
+// ---------- pemutar YouTube ----------
+let player = null, playerReady = false, watchdog;
+function loadApi() {
+  if (window.YT && YT.Player) return Promise.resolve();
+  return loadApi.job ||= new Promise((ok, no) => {
+    window.onYouTubeIframeAPIReady = ok;
+    document.head.append(el('script', { src: 'https://www.youtube.com/iframe_api', onerror: () => { loadApi.job = null; no(new Error('offline')); } }));
+  });
+}
+
+async function play(song) {
+  S.now = song;
+  S.playing = true;
+  setProgress(0);
+  render();
+  clearTimeout(watchdog);
+  watchdog = setTimeout(() => S.now === song && !progress && tell('Video belum mulai. Periksa internet TV, atau tekan Lewati.'), 15000);
+  try {
+    await loadApi();
+  } catch (e) {
+    return tell(REASONS.offline);
+  }
+  if (S.now !== song) return;
+  if (!player) {
+    player = new YT.Player('yt', {
+      width: '100%', height: '100%', videoId: song.id,
+      playerVars: { autoplay: 1, controls: 0, disablekb: 1, fs: 0, rel: 0, playsinline: 1, iv_load_policy: 3, origin: location.origin },
+      events: {
+        onReady: () => { playerReady = true; player.setVolume(S.music); if (S.now) player.loadVideoById(S.now.id); },
+        onStateChange: ({ data }) => {
+          if (data === YT.PlayerState.ENDED) next();
+          if (data === YT.PlayerState.PLAYING || data === YT.PlayerState.PAUSED) {
+            const on = data === YT.PlayerState.PLAYING;
+            if (on !== S.playing) { S.playing = on; broadcast(); }
+          }
+        },
+        onError: () => { if (S.now) { tell(`“${S.now.title}” tidak bisa diputar di sini. Coba versi lain.`); next(); } }
+      }
+    });
+  } else if (playerReady) {
+    player.loadVideoById(song.id);
+  }
+}
+
+function next() {
+  const song = S.queue.shift();
+  if (song) return play(song);
+  S.now = null;
+  S.playing = false;
+  clearTimeout(watchdog);
+  if (playerReady) player.stopVideo();
+  render();
+}
+
+function addSong(s, by, color, cid) {
+  if (!/^[\w-]{11}$/.test(s.id) || S.queue.length >= 100) return;
+  const song = { qid: ++seq, id: s.id, title: String(s.title).slice(0, 90), sub: String(s.sub || '').slice(0, 60), by, color, cid };
+  if (S.now) { S.queue.push(song); render(); } else play(song);
+}
+
+function togglePlay() {
+  if (!playerReady || !S.now) return;
+  if (S.playing) player.pauseVideo(); else player.playVideo();
+}
+
+function setProgress(p) {
+  progress = p;
+  $('jt').style.setProperty('--p', p + '%');
+}
+setInterval(() => {
+  if (!playerReady || !S.now || !player.getDuration) return;
+  const d = player.getDuration();
+  if (d > 0) setProgress(Math.min(100, (player.getCurrentTime() / d) * 100));
+}, 250);
+
+// ---------- HP ----------
+const send = (p, m) => { if (p.dc && p.dc.readyState === 'open') p.dc.send(JSON.stringify(m)); };
+const tell = (text) => { toast(text, 6000); peers.forEach((p) => send(p, { t: 'msg', text })); };
+function broadcast() {
+  const m = { t: 'state', now: S.now, queue: S.queue, playing: S.playing, theme: S.theme, music: S.music, p: progress };
+  peers.forEach((p) => send(p, m));
+}
+
+function drop(p) {
+  if (peers.get(p.cid) === p) peers.delete(p.cid);
+  clearTimeout(p.bye);
+  p.strip && p.strip.close();
+  p.audio && (p.audio.srcObject = null);
+  p.pc.close();
+  render();
+}
+
+async function join({ id, req }) {
+  const answer = (o) => api('/api/answer?id=' + id, TV, JSON.stringify(o));
+  let r;
+  try { r = JSON.parse(req); } catch (e) { return answer({ error: 'tv' }); }
+  const cid = String(r.cid).slice(0, 40), old = peers.get(cid);
+  if (old) drop(old);
+  if (peers.size >= MAX_PEERS) return answer({ error: 'full' });
+
+  const pc = new RTCPeerConnection();
+  const p = { cid, pc, name: 'Tamu', color: 0, fx: {}, canvas: el('canvas', { width: 344, height: 110 }), hist: new Array(36).fill(0) };
+  setPerson(p, r);
+  peers.set(cid, p);
+  pc.ontrack = ({ streams, track, receiver }) => {
+    if ('jitterBufferTarget' in receiver) receiver.jitterBufferTarget = 0;
+    else if ('playoutDelayHint' in receiver) receiver.playoutDelayHint = 0;
+    const stream = streams[0] || new MediaStream([track]);
+    // Chromium baru mengalirkan suara WebRTC ke Web Audio kalau juga terpasang di elemen audio
+    p.audio = el('audio', { muted: '' });
+    p.audio.muted = true;
+    p.audio.srcObject = stream;
+    p.audio.play().catch(() => {});
+    p.strip = Mixer.strip(stream);
+    p.strip.fx(p.fx);
+    if (p.ready) render();
+    Mixer.ctx.resume();
+  };
+  pc.ondatachannel = ({ channel }) => {
+    p.dc = channel;
+    channel.onopen = () => { p.ready = true; render(); };
+    channel.onmessage = ({ data }) => { try { command(p, JSON.parse(data)); } catch (e) { console.warn(e); } };
+    if (channel.readyState === 'open') channel.onopen();
+  };
+  pc.onconnectionstatechange = () => {
+    clearTimeout(p.bye);
+    if (pc.connectionState === 'failed') drop(p);
+    if (pc.connectionState === 'disconnected') p.bye = setTimeout(() => drop(p), 5000);
+  };
+  setTimeout(() => { if (!p.ready && peers.get(cid) === p) drop(p); }, 20000);
+
+  try {
+    await pc.setRemoteDescription({ type: 'offer', sdp: r.sdp });
+    const a = await pc.createAnswer();
+    // Opus mono, paket pendek 10 ms, bitrate cukup untuk vokal
+    a.sdp = a.sdp.replace(/(a=fmtp:111 [^\r\n]*)/, '$1;stereo=0;maxaveragebitrate=96000;usedtx=0\r\na=ptime:10');
+    await pc.setLocalDescription(a);
+    await gathered(pc, 1000);
+    await answer({ sdp: pc.localDescription.sdp });
+  } catch (e) {
+    console.warn(e);
+    drop(p);
+    answer({ error: 'tv' }).catch(() => {});
+  }
+}
+
+function setPerson(p, m) {
+  p.name = String(m.name || 'Tamu').trim().slice(0, 12) || 'Tamu';
+  p.color = [0, 1, 2, 3].includes(m.color) ? m.color : 0;
+  if (m.fx) p.fx = m.fx;
+}
+
+function command(p, m) {
+  switch (m.t) {
+    case 'fx': p.fx = m.fx; p.strip && p.strip.fx(m.fx); break;
+    case 'add': addSong(m.song, p.name, p.color, p.cid); break;
+    case 'del': S.queue = S.queue.filter((s) => s.qid !== m.qid); render(); break;
+    case 'play': togglePlay(); break;
+    case 'again': if (playerReady && S.now) { player.seekTo(0, true); player.playVideo(); } break;
+    case 'skip': if (S.now) next(); break;
+    case 'theme': setTheme(m.theme); break;
+    case 'music':
+      S.music = Math.min(100, Math.max(0, m.v | 0));
+      store.set('music', S.music);
+      if (playerReady) player.setVolume(S.music);
+      break;
+    case 'bye': drop(p); break;
+  }
+}
+
+function setTheme(id) {
+  if (!THEMES.some((t) => t[0] === id)) return;
+  S.theme = id;
+  store.set('theme', id);
+  render();
+}
+
+// gelombang suara penyanyi
+let ink = {};
+function waves() {
+  if ($('main').hidden) return;
+  if (ink.theme !== S.theme) {
+    const css = getComputedStyle(document.documentElement);
+    ink = { theme: S.theme, c: [0, 1, 2, 3].map((i) => css.getPropertyValue('--s' + i)) };
+  }
+  peers.forEach((p) => {
+    p.hist.shift();
+    p.hist.push(p.strip ? p.strip.level() : 0);
+    const g = p.canvas.getContext('2d'), H = p.canvas.height;
+    g.clearRect(0, 0, 344, H);
+    g.fillStyle = ink.c[p.color];
+    p.hist.forEach((v, i) => { const h = Math.max(4, v * H); g.fillRect(i * 9.6, (H - h) / 2, 3, h); });
+  });
+}
+setInterval(waves, 50);
+
+// perkiraan delay suara, dikirim ke HP masing-masing
+setInterval(async () => {
+  for (const p of peers.values()) {
+    if (!p.ready) continue;
+    let rtt = 0, buf = 0;
+    (await p.pc.getStats()).forEach((s) => {
+      if (s.type === 'candidate-pair' && s.nominated && s.currentRoundTripTime) rtt = s.currentRoundTripTime * 1000;
+      if (s.type === 'inbound-rtp' && s.jitterBufferEmittedCount) {
+        const o = p.jb || [0, 0];
+        p.jb = [s.jitterBufferDelay, s.jitterBufferEmittedCount];
+        if (p.jb[1] > o[1]) buf = ((p.jb[0] - o[0]) / (p.jb[1] - o[1])) * 1000;
+      }
+    });
+    send(p, { t: 'lat', ms: p.strip ? Math.round(rtt / 2 + buf + Mixer.latency() + 30) : 0, p: progress });
+  }
+}, 2000);
+
+// ---------- remote ----------
+async function doSearch() {
+  const q = cari.q.trim();
+  if (!q) return;
+  cari.note = 'Mencari…';
+  cari.list = [];
+  render();
+  try {
+    const list = parseSearch(await api('/api/search?q=' + encodeURIComponent(q), TV));
+    if (cari.q.trim() !== q) return;
+    cari.list = list;
+    cari.note = list.length ? '' : 'Tidak ada hasil. Coba kata lain.';
+    if (list.length) { cari.zone = 'list'; cari.i = 0; }
+  } catch (e) {
+    cari.note = e.message === 'nokey' ? 'API key YouTube belum diisi. Isi lewat Cari lagu di HP.' : reason(e);
+  }
+  render();
+}
+
+function searchKey(k) {
+  const c = cari;
+  if (k === 'back') { c.open = false; return; }
+  if (c.zone === 'list') {
+    if (k === 'up') c.i = Math.max(0, c.i - 1);
+    if (k === 'down') c.i = Math.min(c.list.length - 1, c.i + 1);
+    if (k === 'left') c.zone = 'keys';
+    if (k === 'ok') {
+      const s = c.list[c.i];
+      if (!S.queue.some((q) => q.id === s.id)) { toast(S.now ? 'Masuk antrean' : 'Diputar sekarang', 2000); addSong(s, 'TV', null); }
+    }
+    return;
+  }
+  if (k === 'up') c.y = Math.max(0, c.y - 1);
+  if (k === 'down') c.y = Math.min(6, c.y + 1);
+  if (k === 'left') c.x = Math.max(0, c.y === 6 ? (Math.floor(c.x / 2) - 1) * 2 : c.x - 1);
+  if (k === 'right') {
+    const last = c.y === 6 ? c.x >= 4 : c.x === 5;
+    if (last) { if (c.list.length) c.zone = 'list'; } else c.x = c.y === 6 ? (Math.floor(c.x / 2) + 1) * 2 : c.x + 1;
+  }
+  if (k === 'ok') {
+    if (c.y < 6) c.q = (c.q + KEYS[c.y * 6 + c.x]).slice(0, 40);
+    else if (c.x < 2) c.q = c.q && !c.q.endsWith(' ') ? c.q + ' ' : c.q;
+    else if (c.x < 4) c.q = c.q.slice(0, -1);
+    else doSearch();
+  }
+}
+
+let backAt = 0;
+window.tvKey = (k) => {
+  Mixer.ctx.resume();
+  if (k === 'play') { togglePlay(); return ''; }
+  if (k === 'next') { if (S.now) next(); return ''; }
+  if (cari.open) { searchKey(k); render(); return ''; }
+  if (k === 'ok') Object.assign(cari, { open: true, q: '', zone: 'keys', x: 0, y: 0, i: 0, list: [], note: '' });
+  if (k === 'left' || k === 'right') {
+    const i = THEMES.findIndex((t) => t[0] === S.theme), t = THEMES[(i + (k === 'left' ? THEMES.length - 1 : 1)) % THEMES.length];
+    setTheme(t[0]);
+    toast('Tema ' + t[1], 1800);
+  }
+  if (k === 'down' && !S.now && release) api('/api/install', TV, release).catch(() => toast('Pembaruan gagal dimulai.'));
+  if (k === 'back') {
+    if (!S.now || Date.now() - backAt < 3000) return 'exit';
+    backAt = Date.now();
+    toast('Tekan Kembali sekali lagi untuk keluar', 3000);
+  }
+  render();
+  return '';
+};
+addEventListener('keydown', (e) => {
+  const k = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Enter: 'ok', Escape: 'back' }[e.key];
+  if (k) { e.preventDefault(); tvKey(k); }
+});
+
+// ---------- mulai ----------
+async function refreshInfo() {
+  try {
+    const i = await api('/api/info', TV);
+    if (!info || i.ip !== info.ip || i.ready !== info.ready) {
+      info = i;
+      if (i.ready) {
+        const url = `https://${i.ip}:${i.port}`;
+        $('qr').replaceChildren(qrSvg(url + '/#' + i.code));
+        $('qr2').replaceChildren(qrSvg(url + '/#' + i.code));
+        $('alamat').textContent = `${url.slice(8)}, kode ${i.code}`;
+      } else {
+        $('qr').replaceChildren();
+        $('qr2').replaceChildren();
+        $('alamat').textContent = 'TV belum tersambung ke WiFi';
+      }
+    }
+  } catch (e) { /* dicoba lagi pada putaran berikutnya */ }
+}
+
+async function checkRelease() {
+  try {
+    const r = await api('/api/release', TV);
+    const apk = (r.assets || []).find((a) => a.name.endsWith('.apk'));
+    release = apk && info && Number(String(r.tag_name).replace(/\D/g, '')) > info.version ? apk.browser_download_url : null;
+    $('baru').hidden = !release;
+  } catch (e) { /* tanpa internet: lewati */ }
+}
+
+(async () => {
+  render();
+  await refreshInfo();
+  setInterval(refreshInfo, 10000);
+  checkRelease();
+  setInterval(checkRelease, 6 * 3600 * 1000);
+  for (;;) {
+    try {
+      const j = await api('/api/next', TV);
+      if (j) join(j).catch(console.warn);
+    } catch (e) {
+      await new Promise((ok) => setTimeout(ok, 1000));
+    }
+  }
+})();

@@ -1,0 +1,262 @@
+'use strict';
+const COLORS = ['Mawar', 'Giok', 'Champagne', 'Safir'];
+const SLIDERS = [['volume', 'Volume'], ['echo', 'Echo'], ['delay', 'Delay'], ['gema', 'Gema'], ['bass', 'Bass'], ['treble', 'Treble']];
+const PRESETS = {
+  Asli: { echo: 0, delay: 0, gema: 0, bass: 50, treble: 50 },
+  Studio: { echo: 15, delay: 20, gema: 25, bass: 55, treble: 60 },
+  Konser: { echo: 45, delay: 40, gema: 60, bass: 50, treble: 55 },
+  Radio: { echo: 10, delay: 15, gema: 5, bass: 15, treble: 80 },
+  Robot: { echo: 30, delay: 10, gema: 20, bass: 60, treble: 45 }
+};
+const me = Object.assign({ cid: Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join(''), name: '', color: 0, fx: { preset: 'Studio', volume: 75, ...PRESETS.Studio } }, store.get('me', {}));
+const save = () => store.set('me', me);
+let code = /^#\d{4}$/.test(location.hash) ? location.hash.slice(1) : store.get('code', '');
+let S = { now: null, queue: [], playing: false, theme: 'beludru', music: 80, p: 0 };
+let tab = 'mic', micOn = true, stream = null, pc = null, dc = null, online = false, inside = false, latency = 0, results = [], retry = 0, wake = null;
+
+const head = () => ({ 'X-Kode': code });
+const send = (m) => { if (dc && dc.readyState === 'open') dc.send(JSON.stringify(m)); else say('Belum tersambung ke TV.'); };
+let sayTimer;
+function say(text, ms = 4000) {
+  $('pesan').textContent = text;
+  $('pesan').hidden = false;
+  clearTimeout(sayTimer);
+  sayTimer = setTimeout(() => { $('pesan').hidden = true; }, ms);
+}
+
+// ---------- masuk ----------
+function renderJoin() {
+  $('masuk').style.setProperty('--me', `var(--s${me.color})`);
+  $('nama').style.color = `var(--s${me.color})`;
+  $('warna').replaceChildren(...COLORS.map((n, i) => el('button', { type: 'button', 'aria-label': n, 'aria-pressed': String(i === me.color), onclick: () => { me.color = i; renderJoin(); } }, el('span', { style: `background:var(--s${i})` }))));
+}
+$('nama').value = me.name;
+$('kotakkode').hidden = !!code;
+renderJoin();
+
+function fail(text) { $('err').textContent = text; $('err').hidden = !text; }
+
+async function getMic() {
+  if (!navigator.mediaDevices) throw new Error('Browser ini tidak mengizinkan mikrofon. Buka lewat Chrome (Android) atau Safari (iPhone).');
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } });
+  } catch (e) {
+    throw new Error(e.name === 'NotAllowedError' ? 'Izin mikrofon ditolak. Buka pengaturan situs di browser, izinkan Mikrofon, lalu coba lagi.' : 'Mikrofon tidak bisa dipakai. Tutup aplikasi lain yang memakai mikrofon, lalu coba lagi.');
+  }
+  watchLevel();
+}
+
+async function enter(withMic) {
+  if (!$('form').reportValidity()) return;
+  me.name = $('nama').value.trim();
+  if (!me.name) return fail('Isi nama dulu.');
+  if (!$('kotakkode').hidden) code = $('kode').value.trim();
+  if (!/^\d{4}$/.test(code)) { $('kotakkode').hidden = false; return fail('Isi kode 4 angka yang ada di layar TV.'); }
+  fail('');
+  $('mulai').disabled = $('tanpa').disabled = true;
+  $('mulai').textContent = 'Menyambung…';
+  try {
+    if (withMic) await getMic();
+    await connect();
+    save();
+    store.set('code', code);
+    inside = true;
+    $('masuk').hidden = true;
+    $('app').hidden = false;
+    keepAwake();
+    render();
+  } catch (e) {
+    if (e.message === 'code') { $('kotakkode').hidden = false; $('kode').value = ''; fail('Kode tidak cocok. Lihat kode 4 angka di layar TV.'); }
+    else if (e.message === 'locked') fail('Terlalu banyak kode salah. Tunggu 1 menit.');
+    else fail(REASONS[e.message] || (e.message.length > 12 ? e.message : REASONS.putus));
+  }
+  $('mulai').disabled = $('tanpa').disabled = false;
+  $('mulai').textContent = 'Nyalakan mic';
+}
+$('form').onsubmit = (e) => { e.preventDefault(); enter(true); };
+$('tanpa').onclick = () => enter(false);
+
+// ---------- sambungan ----------
+async function connect() {
+  if (pc) { pc.onconnectionstatechange = null; pc.close(); }
+  const c = pc = new RTCPeerConnection();
+  const ch = c.createDataChannel('ctl');
+  if (stream) {
+    const track = stream.getAudioTracks()[0];
+    track.enabled = micOn;
+    const sender = c.addTrack(track, stream), prm = sender.getParameters();
+    if (prm.encodings && prm.encodings[0]) {
+      prm.encodings[0].networkPriority = 'high';
+      sender.setParameters(prm).catch(() => {});
+    }
+  }
+  const opened = new Promise((ok, no) => { ch.onopen = ok; setTimeout(() => no(new Error('putus')), 15000); });
+  opened.catch(() => {});
+  ch.onmessage = ({ data }) => receive(JSON.parse(data));
+  await c.setLocalDescription(await c.createOffer());
+  await gathered(c, 1500);
+  const a = await api('/api/join', head(), JSON.stringify({ sdp: c.localDescription.sdp, cid: me.cid, name: me.name, color: me.color, fx: me.fx }));
+  if (a.error) throw new Error(a.error);
+  await c.setRemoteDescription({ type: 'answer', sdp: a.sdp });
+  await opened;
+  dc = ch;
+  online = true;
+  retry = 0;
+  const lost = () => { if (pc === c && inside && online) { online = false; render(); reconnect(); } };
+  ch.onclose = lost;
+  c.onconnectionstatechange = () => { if (c.connectionState === 'failed') lost(); };
+}
+
+async function reconnect() {
+  while (inside && !online) {
+    try {
+      await connect();
+      render();
+      return;
+    } catch (e) {
+      await new Promise((ok) => setTimeout(ok, Math.min(8000, 1000 * ++retry)));
+    }
+  }
+}
+
+function receive(m) {
+  if (m.t === 'state') { S = m; render(); }
+  if (m.t === 'msg') say(m.text, 6000);
+  if (m.t === 'lat') { latency = m.ms; S.p = m.p; renderMic(); $('a-now').style.setProperty('--p', S.p + '%'); }
+}
+
+async function keepAwake() {
+  try { wake = await navigator.wakeLock.request('screen'); } catch (e) { /* tidak didukung: layar bisa mati sendiri */ }
+}
+document.addEventListener('visibilitychange', () => { if (inside && document.visibilityState === 'visible') keepAwake(); });
+
+// ---------- tampilan ----------
+const TABS = [['mic', 'Mic'], ['cari', 'Cari lagu'], ['antre', 'Antrean'], ['tema', 'Tema']];
+function render() {
+  document.documentElement.dataset.theme = S.theme;
+  $('app').style.setProperty('--me', `var(--s${me.color})`);
+  document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.documentElement).getPropertyValue('--bg');
+  TABS.forEach(([id]) => { $('t-' + id).hidden = id !== tab; });
+  $('nav').replaceChildren(...TABS.map(([id, n]) => el('button', { 'aria-current': id === tab ? 'page' : null, onclick: () => { tab = id; render(); if (id === 'cari') checkKey(); } }, n)));
+  renderMic();
+  renderResults();
+  renderQueue();
+  $('temas').replaceChildren(...THEMES.map(([id, n]) => el('button', { class: 'tema backdrop', 'data-theme': id, 'aria-pressed': String(id === S.theme), onclick: () => send({ t: 'theme', theme: id }) }, el('span', { class: 'serif' }, n), id === S.theme ? el('span', { class: 'd' }, 'Dipakai') : null)));
+}
+
+function renderMic() {
+  $('m-now').textContent = S.now ? S.now.title : 'Halo, ' + me.name;
+  $('m-sub').textContent = S.now ? S.now.sub : 'Belum ada lagu diputar';
+  $('orb').setAttribute('aria-pressed', String(!!stream && micOn));
+  $('m-title').textContent = !online ? 'Terputus' : !stream ? 'Tanpa mic' : micOn ? 'Mic nyala' : 'Mic mati';
+  $('m-hint').textContent = !online ? 'Menyambung lagi ke TV…' : !stream ? 'Ketuk untuk memakai mic' : micOn ? 'Ketuk untuk mematikan' + (latency ? `. Delay sekitar ${latency} ms` : '') : 'Ketuk untuk menyalakan';
+}
+
+$('orb').onclick = async () => {
+  if (!stream) {
+    try { await getMic(); online = false; await connect(); } catch (e) { say(REASONS[e.message] || e.message, 6000); if (inside && !online) reconnect(); }
+  } else {
+    micOn = !micOn;
+    stream.getAudioTracks()[0].enabled = micOn;
+  }
+  renderMic();
+};
+
+let fxTimer = 0;
+function pushFx() {
+  if (!fxTimer) fxTimer = setTimeout(() => { fxTimer = 0; save(); send({ t: 'fx', fx: me.fx }); }, 60);
+}
+function renderFx() {
+  $('preset').replaceChildren(...Object.keys(PRESETS).map((n) => el('button', { 'aria-pressed': String(n === me.fx.preset), onclick: () => { Object.assign(me.fx, PRESETS[n], { preset: n }); renderFx(); pushFx(); } }, n)));
+  $('sliders').replaceChildren(...SLIDERS.map(([k, n]) => {
+    const i = el('input', { id: 'fx-' + k, type: 'range', min: 0, max: 100, value: me.fx[k], style: `--v:${me.fx[k]}%` });
+    i.oninput = () => { me.fx[k] = Number(i.value); i.style.setProperty('--v', i.value + '%'); pushFx(); };
+    return el('div', { class: 'sl' }, el('label', { for: 'fx-' + k }, n), i);
+  }));
+}
+renderFx();
+
+function watchLevel() {
+  const ctx = new AudioContext(), an = new AnalyserNode(ctx, { fftSize: 512 }), buf = new Float32Array(512);
+  ctx.createMediaStreamSource(stream).connect(an);
+  const rings = [...$('orb').querySelectorAll('i')];
+  let v = 0;
+  (function loop() {
+    requestAnimationFrame(loop);
+    if (tab !== 'mic' || !inside) return;
+    an.getFloatTimeDomainData(buf);
+    let s = 0;
+    for (const x of buf) s += x * x;
+    v = Math.max(micOn ? Math.min(1, Math.sqrt(s / buf.length) * 5) : 0, v * 0.88);
+    rings.forEach((r, i) => { r.style.transform = `scale(${1 + v * 0.13 * (i + 1)})`; });
+  })();
+}
+
+// ---------- cari ----------
+function videoId(text) {
+  const m = text.match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/live\/)([\w-]{11})/);
+  return m && m[1];
+}
+async function checkKey() {
+  try { const i = await api('/api/info', head()); $('kform').hidden = i.key; $('kbtn').hidden = !i.key; if (!i.key && !results.length) $('cnote').textContent = 'Pencarian butuh API key YouTube. Tanpa itu, tempel link YouTube di kolom atas.'; } catch (e) { say(reason(e)); }
+}
+$('kbtn').onclick = () => { $('kform').hidden = false; $('kbtn').hidden = true; $('key').focus(); };
+$('kform').onsubmit = async (e) => {
+  e.preventDefault();
+  try {
+    await api('/api/key', head(), $('key').value.trim());
+    $('key').value = '';
+    $('cnote').textContent = '';
+    say('API key tersimpan di TV.');
+    checkKey();
+  } catch (x) { say(x.message === 'badkey' ? 'API key tidak sesuai. Salin utuh tanpa spasi.' : reason(x)); }
+};
+$('cform').onsubmit = async (e) => {
+  e.preventDefault();
+  const q = $('q').value.trim();
+  if (!q) return;
+  $('q').blur();
+  results = [];
+  renderResults();
+  $('cnote').textContent = 'Mencari…';
+  try {
+    const id = videoId(q);
+    if (id) {
+      const v = await api('/api/video?id=' + id, head());
+      results = [{ id, title: cleanTitle(v.title), sub: decode(v.author_name) }];
+    } else results = parseSearch(await api('/api/search?q=' + encodeURIComponent(q), head()));
+    $('cnote').textContent = results.length ? '' : 'Tidak ada hasil. Coba kata lain.';
+  } catch (x) {
+    $('cnote').textContent = reason(x);
+    if (x.message === 'nokey' || x.message === 'badkey') { $('kform').hidden = false; $('kbtn').hidden = true; }
+  }
+  renderResults();
+};
+function renderResults() {
+  $('hasil').replaceChildren(...results.map((s) => {
+    const playing = S.now && S.now.id === s.id, q = S.queue.find((x) => x.id === s.id);
+    return el('div', { class: 'row' },
+      el('div', null, el('div', { class: 'serif t' }, s.title), el('div', { class: 's clip' }, s.sub)),
+      playing ? el('span', { class: 'lbl', style: 'font-size:16px' }, 'Diputar')
+        : el('button', { class: 'pill' + (q ? ' on' : ''), 'aria-label': (q ? 'Batalkan ' : 'Pilih ') + s.title, onclick: () => send(q ? { t: 'del', qid: q.qid } : { t: 'add', song: s }) }, q ? 'Dipilih' : 'Pilih'));
+  }));
+}
+
+// ---------- antrean ----------
+function renderQueue() {
+  $('a-lbl').textContent = S.now ? 'Sedang diputar di TV' : 'Belum ada lagu diputar';
+  $('a-now').textContent = S.now ? S.now.title : '';
+  $('a-now').style.setProperty('--p', S.p + '%');
+  $('a-btn').hidden = !S.now;
+  $('b-play').textContent = S.playing ? 'Jeda' : 'Lanjutkan';
+  if (document.activeElement !== $('music')) { $('music').value = S.music; $('music').style.setProperty('--v', S.music + '%'); }
+  $('a-q').textContent = S.queue.length ? 'Berikutnya' : 'Antrean kosong. Buka Cari lagu untuk menambah.';
+  $('antre').replaceChildren(...S.queue.map((s) => el('div', { class: 'row' },
+    el('div', null, el('div', { class: 'serif t' }, s.title), el('div', { class: 's clip' }, el('span', { style: `font-weight:500;color:var(--${s.color == null ? 'ink' : 's' + s.color});margin-right:12px` }, s.by), s.sub)),
+    (() => { const b = el('button', { class: 'x', 'aria-label': 'Hapus ' + s.title, onclick: () => send({ t: 'del', qid: s.qid }) }); b.innerHTML = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M4 4l12 12M16 4L4 16"/></svg>'; return b; })())));
+}
+$('b-play').onclick = () => send({ t: 'play' });
+$('b-again').onclick = () => send({ t: 'again' });
+$('b-skip').onclick = () => send({ t: 'skip' });
+$('music').oninput = (e) => { e.target.style.setProperty('--v', e.target.value + '%'); send({ t: 'music', v: Number(e.target.value) }); };
+$('keluar').onclick = () => { inside = false; send({ t: 'bye' }); setTimeout(() => location.reload(), 200); };

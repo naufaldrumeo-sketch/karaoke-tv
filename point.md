@@ -1,5 +1,12 @@
 # Karaoke TV: catatan diskusi
 
+## Cara melanjutkan di akun Claude lain
+1. Hubungkan GitHub yang sama, lalu minta Claude membaca `point.md` di repo naufaldrumeo-sketch/karaoke-tv
+2. Kode ada di `app/src/main`. Halaman TV: `assets/web/tv.*`, HP: `assets/web/hp.*`, suara: `audio.js`, tema: `base.css`
+3. Merilis: naikkan angka di `version.txt`, push ke `main`. GitHub membuat APK, versi tampil sebagai 1.<angka>
+4. Uji otomatis (TV + 3 HP tiruan di browser) ada di folder `uji/`
+5. Gaya jawaban: bahasa Indonesia, singkat, langsung ke solusi, catat tiap keputusan di berkas ini
+
 Update: 31 Des 2026. Status: versi pertama selesai dibangun, lolos uji otomatis di browser, sudah jalan di TV asli dengan HP Android, delay mic sedang diperbaiki.
 
 ## Keputusan user
@@ -26,6 +33,7 @@ Update: 31 Des 2026. Status: versi pertama selesai dibangun, lolos uji otomatis 
 - Thumbnail di hasil cari HP dan TV, ketuk di HP untuk memperbesar, label Karaoke / Belum tentu karaoke dari judul asli (versi 1.10)
 - Tambah orang: menu OK > Tambah orang (QR besar di kolom kanan, video tetap jalan). Pembaruan bisa dimulai dari HP di tab Tema (versi 1.10)
 - Font kolom cari di HP dikecilkan (versi 1.11)
+- Judul yang tidak muat otomatis jadi teks berjalan di TV dan HP; nomor versi tampil di layar awal TV dan tab Tema di HP (versi 1.12)
 - Ganti TV: pasang APK yang sama, isi ulang API key (tersimpan per TV), pindai QR baru. Minimal Android 8
 
 ## Teknis
@@ -43,6 +51,11 @@ Update: 31 Des 2026. Status: versi pertama selesai dibangun, lolos uji otomatis 
 - Versi 1.8 di TV asli: tampilan pas, video YouTube jalan, mic masuk tapi terasa delay. Diukur di simulasi: jalur aplikasi sekitar 60 ms sebelum keluar ke speaker. Versi 1.9: WiFi lock latensi rendah, buffer suara terkecil, compressor 6 ms diganti, preset bawaan Asli, rincian delay (WiFi/proses/TV) tampil di tab Mic. Hasil di TV asli belum diketahui
 - API key YouTube sudah dibuat dan pencarian jalan di perangkat asli (31 Des 2026)
 - Suara keluar lewat speaker bawaan TV (bukan Bluetooth), jadi delay bukan dari Bluetooth. Menunggu rincian angka delay versi 1.9 dari user
+- Angka dari perangkat asli (versi 1.11, efek Studio): Delay 83 ms = WiFi 3, proses 45, TV 35. WiFi bagus. User masih merasa delay. Sisa di luar hitungan: mic HP dan pemroses suara TV
+- Sambung ulang HP dipercepat (dulu bisa >18 detik), tab ganda tidak lagi berebut sambungan (versi 1.12)
+- Temuan: di HP user slider Echo ~65 dan Delay ~73, jadi suara mengulang hampir 0,5 detik. Slider Delay diganti nama jadi "Jeda echo" (versi 1.12)
+- Kartu transparan di semua tab HP (permintaan user, versi 1.12)
+- Usul user: video diputar di HP lalu dikirim ke TV bersama suara mic. Belum bisa: browser HP tidak boleh merekam isi pemutar YouTube, dan iPhone tidak mendukung perekaman layar dari browser. Prinsipnya benar (musik dan suara tercampur sebelum dikirim)
 - Kalau masih telat: pertimbangkan mesin suara native Android sebagai pengganti Web Audio
 - Ikon baru sejak 1.3: banner dan ikon adaptif, mikrofon emas di tirai beludru
 

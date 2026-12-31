@@ -21,6 +21,9 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-of
 .ik svg{width:26px;height:26px}
 .pad{padding-left:28px;padding-right:28px}
 .col{display:flex;flex-direction:column}
+.kartu{margin:14px 14px 0;padding:14px 16px;border:1px solid var(--line);border-radius:18px;background:var(--panel);background:color-mix(in srgb,var(--panel) 62%,transparent);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
+.kartu:last-child{margin-bottom:14px}
+.kartu .row:last-child{border:0}
 .f1{flex:1;min-height:0}
 .scroll{overflow-y:auto;-webkit-overflow-scrolling:touch}
 .big{width:100%;min-height:62px;font-size:20px}
@@ -54,14 +57,15 @@ nav [aria-current=page]{color:var(--acc);border-color:var(--acc)}
 #preset button{height:46px;font-size:18px;color:var(--mut);border-bottom:2px solid transparent;margin-bottom:-1px}
 #preset [aria-pressed=true]{color:var(--acc);border-color:var(--acc)}
 .sl{display:flex;align-items:center;gap:16px;font-size:18px}
-.sl label{width:64px;flex:none}
-input[type=range]{-webkit-appearance:none;appearance:none;flex:1;min-width:0;height:40px;margin:0;background:linear-gradient(90deg,var(--acc) var(--v),var(--line) var(--v)) center/100% 2px no-repeat;touch-action:pan-y}
+.sl label{width:84px;flex:none}
+input[type=range]{-webkit-appearance:none;appearance:none;flex:1;min-width:0;height:38px;margin:0;background:linear-gradient(90deg,var(--acc) var(--v),var(--line) var(--v)) center/100% 2px no-repeat;touch-action:pan-y}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:var(--acc);border:0}
 input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--acc);border:0}
 /* daftar */
 .row{display:flex;align-items:center;gap:14px;padding:13px 0;border-bottom:1px solid var(--line2)}
 .row>div{flex:1;min-width:0}
 .row .t{font-size:22px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.row .t.run{display:block}
 .row .s{font-size:16px;color:var(--mut)}
 .row .lihat{flex:none;position:relative}
 .row .lihat .th{width:112px}
@@ -108,23 +112,23 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
 </main>
 <div id="app" hidden>
   <section id="t-mic" class="f1 col scroll">
-    <div class="pad" style="padding-top:28px">
-      <div style="display:flex;align-items:center;gap:10px"><div style="flex:1;min-width:0"><div class="serif clip" id="m-now" style="font-size:30px"></div><div class="lbl clip" id="m-sub"></div></div><button class="ik" id="m-play"></button><button class="ik" id="m-skip" aria-label="Lewati lagu"></button></div>
+    <div class="kartu">
+      <div style="display:flex;align-items:center;gap:10px"><div style="flex:1;min-width:0"><div class="serif run" id="m-now" style="font-size:30px"></div><div class="lbl clip" id="m-sub"></div></div><button class="ik" id="m-play"></button><button class="ik" id="m-skip" aria-label="Lewati lagu"></button></div>
     </div>
     <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:12px 0">
       <button class="orb" id="orb" aria-label="Mic"><i></i><i></i><i></i><b><svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><rect x="11.5" y="3.5" width="9" height="16" rx="4.5"/><path d="M6.5 15.5a9.5 9.5 0 0 0 19 0M16 25v4M11.5 29h9"/></svg></b></button>
       <div class="serif" id="m-title" style="font-size:30px"></div>
-      <div class="lbl" id="m-hint" style="font-size:17px"></div>
+      <div class="lbl" id="m-hint" style="font-size:17px;text-align:center;padding:0 24px"></div>
       <div class="lbl" id="m-lat" style="font-size:15px"></div>
     </div>
-    <div class="pad" style="padding-bottom:10px"><div id="preset" role="group" aria-label="Efek suara"></div><div id="sliders"></div></div>
+    <div class="kartu" style="padding-top:4px;padding-bottom:6px"><div id="preset" role="group" aria-label="Efek suara"></div><div id="sliders"></div></div>
   </section>
   <section id="t-cari" class="f1 col" hidden>
-    <form id="cform" class="pad" style="padding-top:28px">
+    <form id="cform" class="kartu">
       <label class="lbl" for="q">Judul atau penyanyi</label>
       <div style="display:flex;gap:14px;align-items:flex-end;margin-top:6px"><input id="q" class="field" style="font-size:20px;height:46px" placeholder="Contoh: sakit gigi" type="text" enterkeyhint="search" autocomplete="off"><button class="pill on">Cari</button></div>
     </form>
-    <div class="f1 scroll pad" style="padding-top:14px;padding-bottom:20px"><div id="cnote" class="lbl" style="line-height:1.4"></div><div id="hasil"></div>
+    <div class="f1 scroll"><div class="kartu"><div id="cnote" class="lbl" style="line-height:1.4"></div><div id="hasil"></div>
       <form id="kform" class="col" hidden style="padding-top:20px;gap:12px">
         <label class="lbl" for="key" style="line-height:1.4">Supaya bisa mencari dengan judul, tempel API key YouTube di sini. Cukup sekali, disimpan di TV.</label>
         <input id="key" class="field" placeholder="AIza…" style="font-size:18px" autocomplete="off" autocapitalize="off" spellcheck="false">
@@ -132,23 +136,24 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
         <div class="lbl" style="font-size:16px;line-height:1.45">Belum punya? <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener" style="color:var(--acc)">Aktifkan YouTube Data API v3</a>, lalu <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener" style="color:var(--acc)">buat API key</a> dan salin ke sini.</div>
       </form>
       <button id="kbtn" class="link" hidden>Ganti API key YouTube</button>
-    </div>
+    </div></div>
   </section>
   <section id="t-antre" class="f1 col" hidden>
-    <div class="pad" style="background:var(--panel);padding-top:28px;padding-bottom:16px">
+    <div class="kartu">
       <div class="lbl" id="a-lbl"></div>
-      <div class="serif sweep" id="a-now" style="font-size:40px;line-height:1.1"></div>
+      <div class="serif run" id="a-now" style="font-size:36px"></div>
       <div id="a-btn" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding-top:14px"><button class="pill on" id="b-play"></button><button class="pill" id="b-again">Ulangi</button><button class="pill" id="b-skip">Lewati</button><button class="pill" id="b-stop">Stop</button></div>
       <div class="sl" style="margin-top:8px"><label for="music">Musik</label><input id="music" type="range" min="0" max="100"></div>
     </div>
-    <div class="f1 scroll pad" style="padding-top:18px"><div class="lbl" id="a-q"></div><div id="antre"></div></div>
+    <div class="f1 scroll"><div class="kartu"><div class="lbl" id="a-q"></div><div id="antre"></div></div></div>
   </section>
-  <section id="t-tema" class="f1 scroll pad" style="padding-top:28px;padding-bottom:20px" hidden>
+  <section id="t-tema" class="f1 scroll" style="padding:14px 18px 20px" hidden>
     <button class="pill on big" id="perbarui" hidden style="margin-bottom:22px">Pasang versi baru di TV</button>
-    <div class="serif" style="font-size:32px">Tema</div>
-    <div class="lbl" style="margin-bottom:18px;line-height:1.4">Berlaku untuk TV dan semua HP yang tersambung.</div>
+    <div class="kartu" style="margin:0 0 18px"><div class="serif" style="font-size:30px">Tema</div>
+    <div class="lbl" style="line-height:1.4">Berlaku untuk TV dan semua HP yang tersambung.</div></div>
     <div id="temas"></div>
-    <button class="link" id="keluar">Keluar dari karaoke</button>
+    <div class="kartu" style="margin:4px 0 0"><div class="lbl" id="versi" style="font-size:16px"></div>
+    <button class="link" id="keluar">Keluar dari karaoke</button></div>
   </section>
   <nav aria-label="Menu" id="nav"></nav>
 </div>

@@ -52,10 +52,9 @@ function render() {
 
   if (S.now) {
     const t = S.now.title;
-    $('jt').textContent = t;
     const size = (S.now.sub ? 1000 : 1392) / (t.length * 0.54);
-    $('jt').classList.toggle('dua', size < 70);
-    $('jt').style.fontSize = (size < 70 ? 60 : Math.min(130, size)) + 'px';
+    $('jt').style.fontSize = Math.max(92, Math.min(130, size)) + 'px';
+    runText($('jt'), t, 'sweep');
     $('ja').textContent = S.now.sub || '';
     const n = S.queue[0];
     $('next').replaceChildren(...(n ? [
@@ -125,10 +124,10 @@ function renderCari() {
     const queued = S.queue.some((q) => q.id === s.id) || (S.now && S.now.id === s.id);
     return el('div', { class: on ? 'f' : '' },
       thumb(s.id),
-      el('div', { class: 'l' }, el('div', { class: 'serif t clip' }, s.title), el('div', { class: 's clip' }, tag(s), s.sub)),
+      el('div', { class: 'l' }, on ? runText(el('div', { class: 'serif t run' }), s.title) : el('div', { class: 'serif t clip' }, s.title), el('div', { class: 's clip' }, tag(s), s.sub)),
       queued ? el('div', { class: 'o' }, 'Dipilih') : on ? el('div', { class: 'o' }, 'OK untuk pilih') : null);
   }));
-  $('sedang').replaceChildren(...(S.now ? [el('div', { class: 'mut' }, 'Sedang diputar'), el('div', { class: 'serif t clip' }, S.now.title)] : []));
+  $('sedang').replaceChildren(...(S.now ? [el('div', { class: 'mut' }, 'Sedang diputar'), runText(el('div', { class: 'serif t run' }), S.now.title)] : []));
 }
 
 // ---------- pemutar YouTube ----------
@@ -221,7 +220,7 @@ setInterval(() => {
 const send = (p, m) => { if (p.dc && p.dc.readyState === 'open') p.dc.send(JSON.stringify(m)); };
 const tell = (text) => { toast(text, 6000); peers.forEach((p) => send(p, { t: 'msg', text })); };
 function broadcast() {
-  const m = { t: 'state', now: S.now, queue: S.queue, playing: S.playing, theme: S.theme, music: S.music, p: progress, update: !!release };
+  const m = { t: 'state', now: S.now, queue: S.queue, playing: S.playing, theme: S.theme, music: S.music, p: progress, update: !!release, version: info ? info.version : 0 };
   peers.forEach((p) => send(p, m));
 }
 
@@ -239,11 +238,14 @@ async function join({ id, req }) {
   let r;
   try { r = JSON.parse(req); } catch (e) { return answer({ error: 'tv' }); }
   const cid = String(r.cid).slice(0, 40), old = peers.get(cid);
-  if (old) drop(old);
+  if (old) {
+    if (r.tab !== old.tab) send(old, { t: 'ganti' });
+    drop(old);
+  }
   if (peers.size >= MAX_PEERS) return answer({ error: 'full' });
 
   const pc = new RTCPeerConnection();
-  const p = { cid, pc, name: 'Tamu', color: 0, fx: {}, canvas: el('canvas', { width: 344, height: 110 }), hist: new Array(36).fill(0) };
+  const p = { cid, pc, tab: r.tab, name: 'Tamu', color: 0, fx: {}, canvas: el('canvas', { width: 344, height: 110 }), hist: new Array(36).fill(0) };
   setPerson(p, r);
   peers.set(cid, p);
   pc.ontrack = ({ streams, track, receiver }) => {
@@ -455,6 +457,7 @@ async function refreshInfo() {
     const i = await api('/api/info', TV);
     if (!info || i.ip !== info.ip || i.ready !== info.ready) {
       info = i;
+      $('versi').textContent = 'Versi 1.' + i.version;
       if (i.ready) {
         const url = `https://${i.ip}:${i.port}`;
         $('qr').replaceChildren(qrSvg(url + '/#' + i.code));

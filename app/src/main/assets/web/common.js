@@ -28,17 +28,37 @@ function icon(name) {
   return t.content.firstChild;
 }
 
+/** Menulis teks satu baris; kalau lebih lebar dari kotaknya, teksnya berjalan. */
+function runText(box, text, cls = '') {
+  if (box.dataset.t === text) return box;
+  box.dataset.t = text;
+  const s = el('span', { class: cls }, text);
+  box.replaceChildren(s);
+  requestAnimationFrame(() => {
+    if (!box.clientWidth) { delete box.dataset.t; return; } // sedang tersembunyi: hitung lagi nanti
+    const d = s.offsetWidth - box.clientWidth;
+    if (d <= 2) return;
+    s.style.setProperty('--d', -d - 6 + 'px');
+    s.style.animationDuration = 2.5 + d / 70 + 's';
+    s.classList.add('jalan');
+  });
+  return box;
+}
+
 const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* penyimpanan mati: lanjut tanpa menyimpan */ } }
 };
 
-async function api(path, headers, body) {
+async function api(path, headers, body, ms = 20000) {
   let r;
+  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), ms);
   try {
-    r = await fetch(path, { method: body == null ? 'GET' : 'POST', headers, body });
+    r = await fetch(path, { method: body == null ? 'GET' : 'POST', headers, body, signal: stop.signal });
   } catch (e) {
     throw new Error('putus');
+  } finally {
+    clearTimeout(timer);
   }
   const j = await r.json().catch(() => ({ error: 'putus' }));
   if (!r.ok) throw new Error(j.error);

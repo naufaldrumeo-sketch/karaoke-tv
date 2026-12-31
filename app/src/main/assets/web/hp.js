@@ -1,6 +1,6 @@
 'use strict';
 const COLORS = ['Mawar', 'Giok', 'Champagne', 'Safir'];
-const SLIDERS = [['volume', 'Mic'], ['music', 'Musik'], ['echo', 'Echo'], ['delay', 'Delay'], ['gema', 'Gema'], ['bass', 'Bass'], ['treble', 'Treble']];
+const SLIDERS = [['volume', 'Mic'], ['music', 'Musik'], ['echo', 'Echo'], ['delay', 'Jeda echo'], ['gema', 'Gema'], ['bass', 'Bass'], ['treble', 'Treble']];
 const PRESETS = {
   Asli: { echo: 0, delay: 0, gema: 0, bass: 50, treble: 50 },
   Studio: { echo: 15, delay: 20, gema: 25, bass: 55, treble: 60 },
@@ -9,6 +9,7 @@ const PRESETS = {
   Robot: { echo: 30, delay: 10, gema: 20, bass: 60, treble: 45 }
 };
 const me = Object.assign({ cid: Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join(''), name: '', color: 0, fx: { preset: 'Asli', volume: 75, ...PRESETS.Asli } }, store.get('me', {}));
+const TAB = Math.random().toString(36).slice(2);
 const save = () => store.set('me', me);
 let code = /^#\d{4}$/.test(location.hash) ? location.hash.slice(1) : store.get('code', '');
 let S = { now: null, queue: [], playing: false, theme: 'beludru', music: 60, p: 0 };
@@ -90,12 +91,12 @@ async function connect() {
       sender.setParameters(prm).catch(() => {});
     }
   }
-  const opened = new Promise((ok, no) => { ch.onopen = ok; setTimeout(() => no(new Error('putus')), 15000); });
+  const opened = new Promise((ok, no) => { ch.onopen = ok; setTimeout(() => no(new Error('putus')), 9000); });
   opened.catch(() => {});
   ch.onmessage = ({ data }) => receive(JSON.parse(data));
   await c.setLocalDescription(await c.createOffer());
   await gathered(c, 1500);
-  const a = await api('/api/join', head(), JSON.stringify({ sdp: c.localDescription.sdp, cid: me.cid, name: me.name, color: me.color, fx: me.fx }));
+  const a = await api('/api/join', head(), JSON.stringify({ sdp: c.localDescription.sdp, cid: me.cid, tab: TAB, name: me.name, color: me.color, fx: me.fx }), 6000);
   if (a.error) throw new Error(a.error);
   await c.setRemoteDescription({ type: 'answer', sdp: a.sdp });
   await opened;
@@ -107,28 +108,43 @@ async function connect() {
   c.onconnectionstatechange = () => { if (c.connectionState === 'failed') lost(); };
 }
 
+let why = '', wakeUp = () => {};
 async function reconnect() {
+  if (reconnect.busy) return;
+  reconnect.busy = true;
   while (inside && !online) {
     try {
       await connect();
-      render();
-      return;
+      why = '';
     } catch (e) {
-      await new Promise((ok) => setTimeout(ok, Math.min(8000, 1000 * ++retry)));
+      why = REASONS[e.message] || '';
+      renderMic();
+      retry++;
+      await new Promise((ok) => { wakeUp = ok; setTimeout(ok, Math.min(2500, 500 * retry)); });
     }
   }
+  reconnect.busy = false;
+  render();
 }
 
 function receive(m) {
   if (m.t === 'state') { S = m; render(); }
   if (m.t === 'msg') say(m.text, 6000);
+  if (m.t === 'ganti') { // halaman ini dibuka lagi di tab lain: jangan saling berebut sambungan
+    inside = false;
+    if (stream) stream.getTracks().forEach((t) => t.stop());
+    $('app').hidden = true;
+    $('masuk').hidden = false;
+    fail('Karaoke dibuka di tab lain. Tutup tab ini, atau tekan Nyalakan mic untuk pindah ke sini.');
+  }
   if (m.t === 'lat') { latency = m.d; S.p = m.p; renderMic(); $('a-now').style.setProperty('--p', S.p + '%'); }
 }
 
 async function keepAwake() {
   try { wake = await navigator.wakeLock.request('screen'); } catch (e) { /* tidak didukung: layar bisa mati sendiri */ }
 }
-document.addEventListener('visibilitychange', () => { if (inside && document.visibilityState === 'visible') keepAwake(); });
+document.addEventListener('visibilitychange', () => { if (inside && document.visibilityState === 'visible') { keepAwake(); wakeUp(); } });
+addEventListener('online', () => wakeUp());
 
 // ---------- tampilan ----------
 const TABS = [['mic', 'Mic'], ['cari', 'Cari lagu'], ['antre', 'Antrean'], ['tema', 'Tema']];
@@ -139,6 +155,7 @@ function render() {
   TABS.forEach(([id]) => { $('t-' + id).hidden = id !== tab; });
   $('nav').replaceChildren(...TABS.map(([id, n]) => el('button', { 'aria-current': id === tab ? 'page' : null, onclick: () => { tab = id; render(); if (id === 'cari') checkKey(); } }, n)));
   $('perbarui').hidden = !S.update;
+  $('versi').textContent = S.version ? `Versi 1.${S.version} terpasang di TV. ${S.update ? 'Ada versi baru, pasang lewat tombol di atas.' : ''}` : '';
   renderMic();
   renderResults();
   renderQueue();
@@ -146,18 +163,19 @@ function render() {
 }
 
 function renderMic() {
-  $('m-now').textContent = S.now ? S.now.title : 'Halo, ' + me.name;
+  runText($('m-now'), S.now ? S.now.title : 'Halo, ' + me.name);
   $('m-sub').textContent = S.now ? S.now.sub : 'Belum ada lagu diputar';
   $('m-play').hidden = $('m-skip').hidden = !S.now;
   $('m-play').replaceChildren(icon(S.playing ? 'pause' : 'play'));
   $('m-play').setAttribute('aria-label', S.playing ? 'Jeda' : 'Lanjutkan');
   $('orb').setAttribute('aria-pressed', String(!!stream && micOn));
   $('m-title').textContent = !online ? 'Terputus' : !stream ? 'Tanpa mic' : micOn ? 'Mic nyala' : 'Mic mati';
-  $('m-hint').textContent = !online ? 'Menyambung lagi ke TV…' : !stream ? 'Ketuk untuk memakai mic' : micOn ? 'Ketuk untuk mematikan' : 'Ketuk untuk menyalakan';
+  $('m-hint').textContent = !online ? (why || 'Menyambung lagi ke TV…') : !stream ? 'Ketuk untuk memakai mic' : micOn ? 'Ketuk untuk mematikan' : 'Ketuk untuk menyalakan';
   $('m-lat').textContent = online && stream && latency ? `Delay ${latency[0] + latency[1] + latency[2]} ms: WiFi ${latency[0]}, proses ${latency[1]}, TV ${latency[2]}` : '';
 }
 
 $('orb').onclick = async () => {
+  if (!online) { wakeUp(); return; }
   if (!stream) {
     try { await getMic(); online = false; await connect(); } catch (e) { say(REASONS[e.message] || e.message, 6000); if (inside && !online) reconnect(); }
   } else {
@@ -266,12 +284,17 @@ function openBig(s) {
     el('button', { class: 'pill', onclick: close }, 'Kembali'));
   $('besar').hidden = false;
 }
+let shown = '';
 function renderResults() {
+  // jangan digambar ulang kalau tidak berubah, supaya teks berjalan tidak mengulang dari awal
+  const key = JSON.stringify([results.map((s) => s.id), S.now && S.now.id, S.queue.map((q) => q.id), tab === 'cari']);
+  if (key === shown) return;
+  shown = key;
   $('hasil').replaceChildren(...results.map((s) => {
     const playing = S.now && S.now.id === s.id, q = S.queue.find((x) => x.id === s.id);
     return el('div', { class: 'row' },
       el('button', { class: 'lihat', 'aria-label': 'Perbesar gambar ' + s.title, onclick: () => openBig(s) }, thumb(s.id)),
-      el('div', null, el('div', { class: 'serif t' }, s.title), el('div', { class: 's clip' }, tag(s), s.sub)),
+      el('div', null, runText(el('div', { class: 'serif t run' }), s.title), el('div', { class: 's clip' }, tag(s), s.sub)),
       playing ? el('span', { class: 'lbl', style: 'font-size:16px' }, 'Diputar')
         : el('button', { class: 'pill' + (q ? ' on' : ''), 'aria-label': (q ? 'Batalkan ' : 'Pilih ') + s.title, onclick: () => send(q ? { t: 'del', qid: q.qid } : { t: 'add', song: s }) }, q ? 'Dipilih' : 'Pilih'));
   }));
@@ -280,7 +303,7 @@ function renderResults() {
 // ---------- antrean ----------
 function renderQueue() {
   $('a-lbl').textContent = S.now ? 'Sedang diputar di TV' : 'Belum ada lagu diputar';
-  $('a-now').textContent = S.now ? S.now.title : '';
+  runText($('a-now'), S.now ? S.now.title : '', 'sweep');
   $('a-now').style.setProperty('--p', S.p + '%');
   $('a-btn').hidden = !S.now && !S.queue.length;
   $('b-again').hidden = $('b-skip').hidden = $('b-stop').hidden = !S.now;
@@ -289,7 +312,7 @@ function renderQueue() {
   syncMusic();
   $('a-q').textContent = S.queue.length ? 'Berikutnya' : 'Antrean kosong. Buka Cari lagu untuk menambah.';
   $('antre').replaceChildren(...S.queue.map((s) => el('div', { class: 'row' },
-    el('div', null, el('div', { class: 'serif t' }, s.title), el('div', { class: 's clip' }, el('span', { style: `font-weight:500;color:var(--${s.color == null ? 'ink' : 's' + s.color});margin-right:12px` }, s.by), s.sub)),
+    el('div', null, runText(el('div', { class: 'serif t run' }), s.title), el('div', { class: 's clip' }, el('span', { style: `font-weight:500;color:var(--${s.color == null ? 'ink' : 's' + s.color});margin-right:12px` }, s.by), s.sub)),
     (() => { const b = el('button', { class: 'x', 'aria-label': 'Hapus ' + s.title, onclick: () => send({ t: 'del', qid: s.qid }) }); b.innerHTML = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M4 4l12 12M16 4L4 16"/></svg>'; return b; })())));
 }
 $('b-play').onclick = () => send({ t: 'play' });

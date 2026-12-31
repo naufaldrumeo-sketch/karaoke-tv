@@ -43,7 +43,8 @@ final class Mixer {
         for (Map.Entry<String, Strip> e : strips.entrySet()) {
             Strip s = e.getValue();
             b.append(sep).append(Server.quote(e.getKey())).append(":[")
-                    .append(Math.round(s.takePeak() * 1000) / 1000.0).append(',').append(s.fillMs()).append(',').append(s.gaps).append(']');
+                    .append(Math.round(s.takePeak() * 1000) / 1000.0).append(',').append(s.fillMs()).append(',').append(s.gaps)
+                    .append(',').append(s.guard.cuts).append(']');
             sep = ",";
         }
         return b.append("},\"info\":").append(Server.quote(outputInfo)).append('}').toString();
@@ -218,6 +219,7 @@ final class Mixer {
         private double last;
         private float env, gate = 1, duck = 1;
         private int hold;
+        volatile int cuts;                                      // berapa kali dengung dipotong, untuk diagnosis
 
         Guard(int rate) {
             this.rate = rate;
@@ -276,8 +278,11 @@ final class Mixer {
                     last = f;
                 }
             } else if (same > 0) same--;
+            // di wilayah suara orang: volume diturunkan sedikit dulu, dipotong hanya kalau tetap bertahan
+            if (pure && f <= 1200 && (same == 32 || same == 42)) duck = Math.max(.4f, duck * .8f);
             if (!pure || same < (f > 1200 ? 6 : 50)) return;   // 0,25 detik; di wilayah suara orang 2 detik, supaya nada panjang aman
             same = 0;
+            cuts++;
             int slot = -1;
             for (int i = 0; i < notch.length; i++) if (left[i] > 0 && Math.abs(at[i] - f) < f * .04) slot = i;
             if (slot < 0) slot = next++ % notch.length;

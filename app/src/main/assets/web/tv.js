@@ -247,7 +247,7 @@ setInterval(() => {
 const send = (p, m) => { if (p.dc && p.dc.readyState === 'open') p.dc.send(JSON.stringify(m)); };
 const tell = (text) => { toast(text, 6000); peers.forEach((p) => send(p, { t: 'msg', text })); };
 function broadcast() {
-  const m = { t: 'state', now: S.now, queue: S.queue, playing: S.playing, stopped: S.stopped, full: S.full, theme: S.theme, music: S.music, p: progress, update: !!release, version: info ? info.version : 0 };
+  const m = { t: 'state', now: S.now, queue: S.queue, playing: S.playing, stopped: S.stopped, full: S.full, theme: S.theme, music: S.music, p: progress, update: !!release, version: info ? info.version : 0, direct: !info || info.direct };
   peers.forEach((p) => send(p, m));
 }
 
@@ -358,6 +358,11 @@ function command(p, m) {
     case 'stop': if (S.now) stop(); break;
     case 'skip': if (S.now) next(); break;
     case 'update': install(); break;
+    case 'direct':
+      if (info) info.direct = !!m.on;
+      api('/api/direct', TV, m.on ? '1' : '0').catch(() => {});
+      broadcast();
+      break;
     case 'theme': setTheme(m.theme); break;
     case 'music':
       setMusic(m.v | 0);
@@ -405,7 +410,7 @@ let mics = { out: 0, mics: {} };
   if ([...peers.values()].some((p) => p.native)) {
     try {
       mics = await api('/api/mics', TV);
-      peers.forEach((p) => { const m = mics.mics[p.cid]; p.level = m ? Math.min(1, m[0] * 1.3) : 0; if (m) p.fill = p.fill ? p.fill * 0.9 + m[1] * 0.1 : m[1]; });
+      peers.forEach((p) => { const m = mics.mics[p.cid]; p.level = m ? Math.min(1, m[0] * 1.3) : 0; if (m) p.diag = `, jaringan putus ${m[2]}, dengung ${m[3]}`; if (m) p.fill = p.fill ? p.fill * 0.9 + m[1] * 0.1 : m[1]; });
     } catch (e) { /* dicoba lagi */ }
   }
   setTimeout(meter, 100);
@@ -424,7 +429,7 @@ setInterval(async () => {
         if (p.jb[1] > o[1]) buf = ((p.jb[0] - o[0]) / (p.jb[1] - o[1])) * 1000;
       }
     });
-    send(p, { t: 'lat', p: progress, d: p.native ? [rtt / 2, (p.fill || 0) + 20, mics.out].map(Math.round) : p.strip ? [rtt / 2, buf + 30, Mixer.latency()].map(Math.round) : null, fast: !!p.native, o: p.native ? mics.info : '' });
+    send(p, { t: 'lat', p: progress, d: p.native ? [rtt / 2, (p.fill || 0) + 20, mics.out].map(Math.round) : p.strip ? [rtt / 2, buf + 30, Mixer.latency()].map(Math.round) : null, fast: !!p.native, o: p.native ? mics.info + (p.diag || '') : '' });
   }
 }, 2000);
 

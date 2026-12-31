@@ -1,0 +1,5 @@
+cmake_minimum_required(VERSION 3.18)
+project(keluaran C)
+add_library(keluaran SHARED keluaran.c)
+target_compile_options(keluaran PRIVATE -O2 -Wall)
+target_link_libraries(keluaran aaudio)

@@ -439,7 +439,8 @@ final class Server {
             case "GET /api/info":
                 ensureLan();
                 return "{\"ip\":" + quote(ip) + ",\"port\":" + openPort + ",\"problem\":" + quote(problem) + ",\"code\":" + quote(code)
-                        + ",\"version\":" + host.version() + ",\"ready\":" + (lan != null) + ",\"native\":" + (host.mixer() != null) + "}";
+                        + ",\"version\":" + host.version() + ",\"ready\":" + (lan != null) + ",\"native\":" + (host.mixer() != null)
+                        + ",\"direct\":" + !"0".equals(host.get("langsung")) + "}";
             case "GET /api/mics": return host.mixer().stats();
             case "POST /api/fx":
                 host.mixer().fx(r.query.get("id"), r.body.split(","));
@@ -460,6 +461,9 @@ final class Server {
             case "GET /api/search": return search(r.query.get("q"));
             case "GET /api/release":
                 return fetch("https://api.github.com/repos/" + REPO + "/releases/latest");
+            case "POST /api/direct":
+                host.put("langsung", r.body.equals("0") ? "0" : "1");
+                return "{}";
             case "POST /api/install":
                 if (!r.body.startsWith("https://github.com/" + REPO + "/releases/download/")) throw new Fail(400, "url");
                 host.install(r.body);

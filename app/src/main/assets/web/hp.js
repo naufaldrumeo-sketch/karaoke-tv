@@ -246,6 +246,7 @@ function render() {
   document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.documentElement).getPropertyValue('--bg');
   TABS.forEach(([id]) => { $('t-' + id).hidden = id !== tab; });
   $('nav').replaceChildren(...TABS.map(([id, n]) => el('button', { 'aria-current': id === tab ? 'page' : null, onclick: () => { tab = id; render(); scrollTo(0, 0); if (id === 'cari') checkKey(); } }, n)));
+  $('langsung').textContent = S.direct === false ? 'Pakai suara langsung di TV (delay lebih pendek)' : 'Mic tidak bersuara di TV? Pakai suara biasa';
   $('perbarui').hidden = !S.update;
   $('versi').textContent = S.version ? `Versi 1.${S.version} terpasang di TV. ${S.update ? 'Ada versi baru, pasang lewat tombol di atas.' : ''}` : '';
   renderMic();
@@ -486,5 +487,6 @@ $('b-full').onclick = () => send({ t: 'full', on: !S.full });
 $('b-stop').onclick = () => send({ t: 'stop' });
 $('m-skip').append(icon('skip'));
 musicSlider('music');
+$('langsung').onclick = () => send({ t: 'direct', on: S.direct === false });
 $('perbarui').onclick = () => { send({ t: 'update' }); say('TV mengunduh versi baru. Setelah itu, konfirmasi pemasangan dengan remote.', 8000); };
 $('keluar').onclick = () => { inside = false; send({ t: 'bye' }); setTimeout(() => location.reload(), 200); };

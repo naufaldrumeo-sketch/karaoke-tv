@@ -13,7 +13,7 @@ O=$(mktemp -d)
 trap 'rm -rf "$O"' EXIT
 [ -z "$(git status --porcelain)" ] || { echo "Masih ada perubahan yang belum di-commit"; exit 1; }
 git fetch -q origin main
-[ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] || { echo "Push dulu ke main"; exit 1; }
+[ "$(git rev-parse HEAD)" = "$(git rev-parse FETCH_HEAD)" ] || { echo "Push dulu ke main"; exit 1; }
 
 mkdir "$O/classes"
 sed 's/<manifest /<manifest package="id.karaoke.tv" /' $SRC/AndroidManifest.xml > "$O/AndroidManifest.xml"

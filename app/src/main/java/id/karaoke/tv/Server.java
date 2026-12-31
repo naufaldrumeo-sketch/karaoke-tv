@@ -6,9 +6,12 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.net.BindException;
+import java.net.DatagramSocket;
 import java.net.HttpURLConnection;
 import java.net.Inet4Address;
 import java.net.InetAddress;
+import java.net.InetSocketAddress;
 import java.net.NetworkInterface;
 import java.net.ServerSocket;
 import java.net.Socket;
@@ -74,7 +77,8 @@ final class Server {
     });
     private final String code;
     private ServerSocket local, lan;
-    private volatile String ip = "";
+    private volatile String ip = "", problem = "";
+    private volatile int openPort;
     private volatile boolean closed;
     private int wrongCodes;
     private long lockedUntil;
@@ -96,7 +100,7 @@ final class Server {
         listen(local, true);
     }
 
-    void stop() {
+    synchronized void stop() {
         closed = true;
         close(local);
         close(lan);
@@ -128,11 +132,13 @@ final class Server {
 
     /** Alamat WiFi bisa berganti; sertifikat dan pintu HTTPS mengikuti. */
     private synchronized void ensureLan() {
+        if (closed) return; // server lama tidak boleh membuka pintu lagi dan merebut port
         String now = lanIp();
         if (now.equals(ip) && (now.isEmpty() || lan != null)) return;
         close(lan);
         lan = null;
         ip = now;
+        problem = "";
         if (now.isEmpty()) return;
         try {
             KeyStore store = identity(now);
@@ -140,11 +146,24 @@ final class Server {
             kmf.init(store, new char[0]);
             SSLContext tls = SSLContext.getInstance("TLS");
             tls.init(kmf.getKeyManagers(), null, null);
-            lan = tls.getServerSocketFactory().createServerSocket(lanPort, 32);
+            lan = open(tls);
+            openPort = lan.getLocalPort();
             listen(lan, false);
         } catch (Exception e) {
             e.printStackTrace();
             lan = null;
+            problem = String.valueOf(e.getMessage());
+        }
+    }
+
+    /** Port biasa masih dipakai (sesi lama atau aplikasi lain): pakai port berikutnya, QR ikut menyesuaikan. */
+    private ServerSocket open(SSLContext tls) throws IOException {
+        for (int port = lanPort; ; port++) {
+            try {
+                return tls.getServerSocketFactory().createServerSocket(port, 32);
+            } catch (BindException busy) {
+                if (port == lanPort + 5) throw busy;
+            }
         }
     }
 
@@ -182,7 +201,11 @@ final class Server {
         String found = "";
         try {
             for (NetworkInterface n : Collections.list(NetworkInterface.getNetworkInterfaces())) {
-                if (!n.isUp() || n.isLoopback() || n.isPointToPoint()) continue;
+                try {
+                    if (!n.isUp() || n.isLoopback() || n.isPointToPoint()) continue;
+                } catch (IOException gone) {
+                    continue; // satu antarmuka bermasalah tidak boleh menggagalkan yang lain
+                }
                 for (InetAddress a : Collections.list(n.getInetAddresses())) {
                     if (!(a instanceof Inet4Address) || a.isLinkLocalAddress()) continue;
                     if (n.getName().startsWith("wlan") || n.getName().startsWith("eth")) return a.getHostAddress();
@@ -190,7 +213,14 @@ final class Server {
                 }
             }
         } catch (Exception ignored) { }
-        return found;
+        if (!found.isEmpty()) return found;
+        // Cadangan: tanya sistem alamat mana yang dipakai ke internet (UDP connect tidak mengirim apa pun)
+        try (DatagramSocket s = new DatagramSocket()) {
+            s.connect(new InetSocketAddress(InetAddress.getByAddress(new byte[]{8, 8, 8, 8}), 53));
+            InetAddress a = s.getLocalAddress();
+            if (a instanceof Inet4Address && a.isSiteLocalAddress()) return a.getHostAddress();
+        } catch (Exception ignored) { }
+        return "";
     }
 
     // ---------- HTTP ----------
@@ -408,7 +438,7 @@ final class Server {
         switch (r.method + " " + r.path) {
             case "GET /api/info":
                 ensureLan();
-                return "{\"ip\":" + quote(ip) + ",\"port\":" + lanPort + ",\"code\":" + quote(code)
+                return "{\"ip\":" + quote(ip) + ",\"port\":" + openPort + ",\"problem\":" + quote(problem) + ",\"code\":" + quote(code)
                         + ",\"version\":" + host.version() + ",\"ready\":" + (lan != null) + ",\"native\":" + (host.mixer() != null) + "}";
             case "GET /api/mics": return host.mixer().stats();
             case "POST /api/fx":

@@ -10,6 +10,8 @@ const PRESETS = {
 };
 const me = Object.assign({ cid: Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join(''), name: '', color: 0, fx: { preset: 'Asli', volume: 75, ...PRESETS.Asli } }, store.get('me', {}));
 const TAB = Math.random().toString(36).slice(2);
+// Sekali saja: setelan lama kembali ke Asli murni (tanpa echo, gema, bass, treble), volume tetap
+if (me.asli !== 1) { Object.assign(me.fx, PRESETS.Asli, { preset: 'Asli' }); me.asli = 1; store.set('me', me); }
 const save = () => store.set('me', me);
 let code = /^#\d{4}$/.test(location.hash) ? location.hash.slice(1) : store.get('code', '');
 let S = { now: null, queue: [], playing: false, theme: 'beludru', music: 60, p: 0 };
@@ -291,7 +293,11 @@ function renderFx() {
   $('sliders').replaceChildren(...SLIDERS.map(([k, n]) => {
     if (k === 'music') return el('div', { class: 'sl' }, el('label', { for: 'music2' }, n), musicSlider('music2'));
     const i = el('input', { id: 'fx-' + k, type: 'range', min: 0, max: 100, value: me.fx[k], style: `--v:${me.fx[k]}%` });
-    i.oninput = () => { me.fx[k] = Number(i.value); i.style.setProperty('--v', i.value + '%'); pushFx(); };
+    i.oninput = () => {
+      me.fx[k] = Number(i.value);
+      // Asli selalu berarti tanpa efek; begitu digeser, namanya bukan Asli lagi
+      if (k !== 'volume' && me.fx.preset === 'Asli') { me.fx.preset = 'Sendiri'; $('preset').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', 'false')); }
+      i.style.setProperty('--v', i.value + '%'); pushFx(); };
     return el('div', { class: 'sl' }, el('label', { for: 'fx-' + k }, n), i);
   }));
 }

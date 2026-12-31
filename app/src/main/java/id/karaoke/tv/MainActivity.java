@@ -31,6 +31,7 @@ public final class MainActivity extends Activity implements Server.Host {
     private static final int LOCAL_PORT = 8080, LAN_PORT = 8443;
     private static final String HOME = "http://localhost:" + LOCAL_PORT + "/";
 
+    private static Server live;
     private WebView web;
     private Server server;
     private MicOutput mics;
@@ -52,7 +53,9 @@ public final class MainActivity extends Activity implements Server.Host {
         }
         mics = new MicOutput(this);
         mics.start();
-        server = new Server(this, LOCAL_PORT, LAN_PORT);
+        // Dibuka lagi sebelum layar lama selesai ditutup: lepaskan dulu port miliknya
+        if (live != null) live.stop();
+        server = live = new Server(this, LOCAL_PORT, LAN_PORT);
         try {
             server.start();
         } catch (IOException e) {
@@ -124,6 +127,7 @@ public final class MainActivity extends Activity implements Server.Host {
     @Override protected void onDestroy() {
         if (wifi != null && wifi.isHeld()) wifi.release();
         server.stop();
+        if (live == server) live = null;
         mics.finish();
         web.destroy();
         super.onDestroy();

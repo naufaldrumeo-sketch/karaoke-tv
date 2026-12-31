@@ -515,7 +515,7 @@ addEventListener('keydown', (e) => {
 async function refreshInfo() {
   try {
     const i = await api('/api/info', TV);
-    if (!info || i.ip !== info.ip || i.ready !== info.ready) {
+    if (!info || i.ip !== info.ip || i.ready !== info.ready || i.port !== info.port || i.problem !== info.problem) {
       info = i;
       $('versi').textContent = 'Versi 1.' + i.version;
       if (i.ready) {
@@ -528,7 +528,8 @@ async function refreshInfo() {
       } else {
         $('qr').replaceChildren();
         $('qr2').replaceChildren();
-        $('alamat').textContent = 'TV belum tersambung ke WiFi';
+        $('qr3').replaceChildren();
+        $('alamat').textContent = i.ip ? `WiFi tersambung (${i.ip}), tapi HP belum bisa masuk. ${i.problem}` : 'Alamat WiFi TV belum terbaca. Mencoba lagi…';
       }
     }
   } catch (e) { /* dicoba lagi pada putaran berikutnya */ }
@@ -551,7 +552,7 @@ async function checkRelease() {
 (async () => {
   render();
   await refreshInfo();
-  setInterval(refreshInfo, 10000);
+  (async function again() { await refreshInfo(); setTimeout(again, info && info.ready ? 10000 : 2000); })();
   checkRelease();
   setInterval(checkRelease, 30 * 60 * 1000);
   for (;;) {

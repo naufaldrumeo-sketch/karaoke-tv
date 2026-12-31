@@ -1,4 +1,4 @@
-# Karaoke TV
+# Karaoke TV Family & Friends
 
 Karaoke untuk Android TV. Lagu dari YouTube, mic memakai HP lewat WiFi. HP tidak perlu memasang aplikasi.
 

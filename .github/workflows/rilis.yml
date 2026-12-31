@@ -35,4 +35,4 @@ jobs:
           KEYSTORE_FILE="$RUNNER_TEMP/release.p12" gradle --no-daemon :app:assembleRelease
           cp app/build/outputs/apk/release/app-release.apk karaoke-tv.apk
           V=${{ steps.perlu.outputs.v }}
-          gh release create "v$V" karaoke-tv.apk --target "$GITHUB_SHA" --title "Karaoke TV 1.$V" --generate-notes
+          gh release create "v$V" karaoke-tv.apk --target "$GITHUB_SHA" --title "Karaoke TV Family & Friends 1.$V" --generate-notes

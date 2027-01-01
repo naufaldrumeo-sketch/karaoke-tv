@@ -130,3 +130,4 @@ Update: 31 Des 2026. Status: versi pertama selesai dibangun, lolos uji otomatis 
 - 1.37: gaya menu bawah disamakan dengan kartu lain, tidak menimpa isi
 - 1.38: info delay di HP disembunyikan di balik tombol "Info delay"
 - 1.39: tab efek Custom; geser slider efek otomatis pindah ke Custom, template tetap asli
+- 1.40: tombol efek jadi grid 3x2

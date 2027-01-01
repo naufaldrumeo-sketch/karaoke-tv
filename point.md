@@ -9,6 +9,22 @@
 
 Update: 31 Des 2026. Status: versi pertama selesai dibangun, lolos uji otomatis di browser, sudah jalan di TV asli dengan HP Android, delay mic sedang diperbaiki.
 
+## Sesi 1 Jan 2027: hasil uji 1.23 di TV asli
+- Jalur "langsung berbagi" (AAudio MMAP) aktif. Delay 109 ms (WiFi 3, proses 64, TV 42) dan 133 ms (WiFi 22, proses 61, TV 50); sebelumnya 200 ms
+- Keluhan: masih delay, dan dengung kalau volume mic dibesarkan. Hitungan "dengung" di layar 0 (pemotong dengung tidak terpicu); "jaringan putus" 5 lalu 10
+- Dicoba di simulasi, TIDAK dipakai: geser frekuensi 5 Hz (lebih sering mendengung di ruangan tiruan) dan pemotong dengung yang lebih cepat (nada panjang lembut ikut terpotong ~11 dB). Kode tidak diubah, versi tetap 1.23
+- Saran: HP 3-5 cm dari mulut, bagian bawah HP tidak menghadap TV, penyanyi jangan dekat speaker, kecilkan slider Mic
+- Ditanyakan ke user: bentuk dengungnya (siulan nyaring, dengung rendah, atau gema)
+- Sesi chat ini tidak bisa push ke GitHub. User minta dihubungkan langsung: pakai tab Code di aplikasi Claude (hubungkan GitHub, pilih repo karaoke-tv), lalu minta salin catatan ini ke point.md
+
+## Sesi 1 Jan 2027 (pagi, laptop)
+- Dibahas: beda mode Chat dan Code, cara hubungkan GitHub, pemakaian token (kuota sama, Code cenderung lebih boros)
+- Repo karaoke-tv ternyata bisa dipasang di chat biasa dengan akses push (berhasil 09:56). Catatan di atas soal "tidak bisa push" sudah tidak berlaku. point.md di-push ke main
+
+## Sedang dibahas (1 Jan 2027)
+- User minta lampu kelap-kelip di sekeliling video, mockup dulu sebelum menguji 1.23. Mockup: A bohlam teater, B lampu hias warna-warni, C neon; gerak berjalan/bergantian/kerlip acak; tiga kecepatan. Menunggu pilihan user, belum ada di aplikasi
+- Batasan: lampu di luar video (pemutar YouTube tidak boleh ditimpa), tidak tampil saat layar penuh, hanya animasi opacity supaya ringan di TV
+
 ## Keputusan user
 - Untuk pribadi/keluarga. TV Android/Google TV, HP campur Android dan iPhone
 - Mic lewat WiFi, bukan Bluetooth. Bisa lebih dari 1 HP (batas 8)

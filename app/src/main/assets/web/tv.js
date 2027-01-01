@@ -55,8 +55,8 @@ function render() {
 
   if (S.now) {
     const t = S.now.title;
-    const size = (S.now.sub ? 1000 : 1392) / (t.length * 0.54);
-    $('jt').style.fontSize = Math.max(92, Math.min(130, size)) + 'px';
+    const size = 1392 / (t.length * 0.54);
+    $('jt').style.fontSize = Math.max(92, Math.min(120, size)) + 'px';
     runText($('jt'), t, 'sweep');
     $('ja').textContent = S.now.sub || '';
     const n = S.queue[0];

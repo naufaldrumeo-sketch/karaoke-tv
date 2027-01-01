@@ -116,3 +116,4 @@ Update: 31 Des 2026. Status: versi pertama selesai dibangun, lolos uji otomatis 
 - TV: lampu (model, gerak, kecepatan), 4 model equalizer, tombol QR dari HP, panel Berikutnya, tombol volume, ikon tombol pemutar, peredam dengung kuat
 - Khusus Windows: mic receiver, Delay rendah, port cadangan, ikon jendela
 - Belum diuji di TV
+- 1.26: nama channel kecil di atas judul lagu

@@ -77,7 +77,7 @@ final class Mixer {
         private int minSlot, minCount;
         private double minNow = 1e9;
         private double cushion;                              // tambahan kalau WiFi sering tersendat, paling banyak 45 ms
-        private float tail;
+        private float tail, lim = 1;
         volatile int gaps;
         private volatile float peak;
 
@@ -182,6 +182,10 @@ final class Mixer {
                     x *= (float) (saw * 2 - 1) * 1.4f;
                 }
                 x *= cur[0];
+                float a0 = Math.abs(x);                       // pembatas: volume tinggi tidak pecah
+                if (a0 * lim > .9f) lim += (.9f / a0 - lim) * .05f;
+                else lim += (1 - lim) * .0001f;
+                x *= lim;
                 peak = Math.max(peak, Math.abs(x));
                 float back = echoAt - cur[4] * rate;
                 if (back < 0) back += echo.length;
@@ -239,7 +243,7 @@ final class Mixer {
             for (int i = 0; i < notch.length; i++) if (left[i] > 0) x = notch[i].run(x);
             float a = Math.abs(x);
             env = a > env ? a : env * .9995f;
-            if (env > (strong ? .035f : .006f)) hold = rate / 4;
+            if (env > (strong ? (hold > 0 ? .018f : .035f) : .006f)) hold = rate / 4;
             else if (hold > 0) hold--;
             gate += hold > 0 ? (1 - gate) * .02f : ((strong ? .02f : .06f) - gate) * (strong ? .0006f : .0003f);   // buka 1 ms, tutup pelan
             return x * gate * duck;

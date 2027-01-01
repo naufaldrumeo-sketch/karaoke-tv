@@ -12,6 +12,7 @@ final class Mixer {
     static final int IN_RATE = 48000;
     private final Map<String, Strip> strips = new ConcurrentHashMap<>();
     private final Reverb reverb;
+    private float lim = 1;                                  // pembatas keluaran
     private final int rate;
     /** Diisi pemutar suara: berapa ms dari pencampur sampai speaker. */
     volatile int outputMs;
@@ -56,8 +57,10 @@ final class Mixer {
         for (Strip s : strips.values()) s.mix(out, reverb.in, frames);
         reverb.mix(out, frames);
         for (int i = 0; i < frames * 2; i++) {
-            float x = Math.max(-3f, Math.min(3f, out[i])), q = x * x;
-            out[i] = x * (27 + q) / (27 + 9 * q); // pembatas halus, mendekati tanh
+            float x = out[i], a = Math.abs(x);
+            if (a * lim > .85f) lim = .85f / a;
+            else lim += (1 - lim) * .000025f;
+            out[i] = x * lim;
         }
     }
 
@@ -183,8 +186,8 @@ final class Mixer {
                 }
                 x *= cur[0];
                 float a0 = Math.abs(x);                       // pembatas: volume tinggi tidak pecah
-                if (a0 * lim > .9f) lim += (.9f / a0 - lim) * .05f;
-                else lim += (1 - lim) * .0001f;
+                if (a0 * lim > .8f) lim = .8f / a0;          // turun seketika, pulih pelan: gelombang tidak dipotong
+                else lim += (1 - lim) * .00005f;
                 x *= lim;
                 peak = Math.max(peak, Math.abs(x));
                 float back = echoAt - cur[4] * rate;

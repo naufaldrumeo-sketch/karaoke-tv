@@ -63,9 +63,10 @@ nav i{display:grid;place-items:center;width:56px;height:30px;border-radius:16px}
 nav svg{width:22px;height:22px}
 nav [aria-current=page]{color:var(--acc);font-weight:500}
 nav [aria-current=page] i{background:var(--acc);color:var(--onacc)}
-/* layar penuh: tombol naik supaya tidak tertutup pemberitahuan browser; ruang di bawahnya diisi hiasan */
-:root:fullscreen nav::after{content:"Karaoke TV · Family & Friends";grid-column:1/-1;display:flex;align-items:center;justify-content:center;height:64px;border-top:1px solid var(--line);font:italic 19px Bodoni,serif;color:var(--acc);
-  background:radial-gradient(circle,var(--acc) 2.5px,transparent 3.5px) center 6px/24px 8px repeat-x,radial-gradient(circle,var(--acc) 2.5px,transparent 3.5px) center calc(100% - 6px)/24px 8px repeat-x}
+/* layar penuh: tombol naik supaya tidak tertutup pemberitahuan browser; ruang di bawahnya diisi logo */
+#alas{display:none;flex:none;height:64px;align-items:center;justify-content:center;background:var(--bg);border-top:1px solid var(--line);font-size:23px}
+#alas i{display:inline;margin:0 0 0 10px}
+:root:fullscreen #alas{display:flex}
 :root:fullscreen #pesan{bottom:148px}
 /* mic */
 #t-mic .orb{position:relative;width:min(200px,22vh);aspect-ratio:1;border-radius:50%}
@@ -198,6 +199,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
     <button class="link" id="keluar">Keluar dari karaoke</button></div>
   </section>
   <nav aria-label="Menu" id="nav"></nav>
+  <div class="serif logo" id="alas" aria-hidden="true">Karaoke<b>TV</b> <i>Family &amp; Friends</i></div>
 </div>
 <div id="besar" role="dialog" aria-modal="true" aria-label="Lihat lagu" hidden></div>
 <div id="pesan" role="status" hidden></div>

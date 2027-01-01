@@ -121,3 +121,4 @@ Update: 31 Des 2026. Status: versi pertama selesai dibangun, lolos uji otomatis 
 - 1.28: pilihan Subtitle YouTube di menu Tema
 - 1.29/1.30: tombol menu HP naik saat layar penuh, ruang bawah diisi hiasan (pilihan A)
 - Aturan user: setiap update Android TV langsung dirilis tanpa menunggu diminta
+- 1.31: logo KaraokeTV Family & Friends di bawah menu HP

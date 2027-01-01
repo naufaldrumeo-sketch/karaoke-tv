@@ -134,3 +134,4 @@ Update: 31 Des 2026. Status: versi pertama selesai dibangun, lolos uji otomatis 
 - 1.41: kurangi kresek: cadangan otomatis & perata saat paket telat (Windows), pembatas volume, peredam kuat tidak memotong suara pelan
 - 1.42: desis mic laptop (Windows) dibisukan saat tidak bernyanyi
 - 1.43: suara keras tidak pecah: pembatas volume utuh menggantikan pemotongan puncak (distorsi uji 4,7% -> 0,06%)
+- 1.44: cadangan suara Windows maks 8 ms dan cepat menyusut (delay kembali rendah)

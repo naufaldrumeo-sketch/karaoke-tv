@@ -2,7 +2,7 @@
 const TV = { 'X-TV': '1' };
 const KEYS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 const MAX_PEERS = 8;
-const S = { now: null, queue: [], playing: false, theme: store.get('theme', 'beludru'), music: store.get('music', 60), lamp: { model: 'teater', gerak: 'acak', laju: 'sedang', ...store.get('lampu', {}) }, wave: store.get('wave', 'garis') };
+const S = { now: null, queue: [], playing: false, theme: store.get('theme', 'beludru'), music: store.get('music', 60), subtitle: store.get('subtitle', 'mati'), lamp: { model: 'teater', gerak: 'acak', laju: 'sedang', ...store.get('lampu', {}) }, wave: store.get('wave', 'garis') };
 const cari = { open: false, q: '', zone: 'keys', x: 0, y: 0, i: 0, list: [], note: '' };
 const peers = new Map();
 const menu = { open: false, i: 0 };
@@ -98,6 +98,12 @@ function drawLamps() {
 }
 
 const nextTitle = el('div', { class: 'serif t run' });
+/** Teks bawaan YouTube: modulnya dilepas atau dimuat lagi. */
+function subtitle() {
+  if (!playerReady) return;
+  if (S.subtitle === 'nyala') player.loadModule('captions');
+  else player.unloadModule('captions');
+}
 // ---------- menu pemutar ----------
 const MENU = [
   ['pause', 'Jeda', () => togglePlay()],
@@ -202,6 +208,7 @@ async function play(song) {
       events: {
         onReady: () => { playerReady = true; player.setVolume(S.music); if (S.now) player.loadVideoById(S.now.id); },
         onStateChange: ({ data }) => {
+          if (data === YT.PlayerState.PLAYING) subtitle();
           if (data === YT.PlayerState.ENDED) next();
           if (data === YT.PlayerState.PLAYING || data === YT.PlayerState.PAUSED) {
             const on = data === YT.PlayerState.PLAYING;
@@ -274,7 +281,7 @@ setInterval(() => {
 const send = (p, m) => { if (p.dc && p.dc.readyState === 'open') p.dc.send(JSON.stringify(m)); };
 const tell = (text) => { toast(text, 6000); peers.forEach((p) => send(p, { t: 'msg', text })); };
 function broadcast() {
-  const m = { t: 'state', now: S.now, queue: S.queue, playing: S.playing, stopped: S.stopped, full: S.full, invite: !$('ajak').hidden, theme: S.theme, windows: !!(info && info.windows), ext: info && info.windows ? { ...S.ext, on: ext.on, list: ext.list, error: ext.error } : null, lamp: S.lamp, wave: S.wave, music: S.music, p: progress, update: !!release, version: info ? info.version : 0, direct: !info || info.direct };
+  const m = { t: 'state', now: S.now, queue: S.queue, playing: S.playing, stopped: S.stopped, full: S.full, invite: !$('ajak').hidden, theme: S.theme, windows: !!(info && info.windows), subtitle: S.subtitle, ext: info && info.windows ? { ...S.ext, on: ext.on, list: ext.list, error: ext.error } : null, lamp: S.lamp, wave: S.wave, music: S.music, p: progress, update: !!release, version: info ? info.version : 0, direct: !info || info.direct };
   peers.forEach((p) => send(p, m));
 }
 
@@ -394,6 +401,7 @@ function command(p, m) {
     case 'invite': if (S.now) { if (m.on) setFull(false); invite(!!m.on); } break;
     case 'lamp': if (m.k in S.lamp) { S.lamp[m.k] = String(m.v); store.set('lampu', S.lamp); render(); } break;
     case 'ext': for (const [k, v] of Object.entries(m.set || {})) if (k in S.ext) S.ext[k] = v; store.set('ext', S.ext); setExt(); break;
+    case 'subtitle': S.subtitle = m.v === 'nyala' ? 'nyala' : 'mati'; store.set('subtitle', S.subtitle); subtitle(); render(); break;
     case 'wave': S.wave = String(m.v); store.set('wave', S.wave); render(); break;
     case 'music':
       setMusic(m.v | 0);

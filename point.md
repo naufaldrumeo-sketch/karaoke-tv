@@ -117,3 +117,5 @@ Update: 31 Des 2026. Status: versi pertama selesai dibangun, lolos uji otomatis 
 - Khusus Windows: mic receiver, Delay rendah, port cadangan, ikon jendela
 - Belum diuji di TV
 - 1.26: nama channel kecil di atas judul lagu
+- 1.27: menu bawah HP pakai ikon
+- 1.28: pilihan Subtitle YouTube di menu Tema

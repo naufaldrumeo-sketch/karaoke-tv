@@ -226,6 +226,13 @@ function renderFull() {
   $('penuh').hidden = !canFull;
   $('penuh').textContent = wantFull ? 'Matikan layar penuh di HP ini' : 'Layar penuh di HP ini';
 }
+// Pemberitahuan "layar penuh" bawaan browser muncul di bawah: menu naik sebentar, lalu turun lagi.
+let turun;
+document.addEventListener('fullscreenchange', () => {
+  clearTimeout(turun);
+  root.classList.toggle('naik', !!document.fullscreenElement);
+  turun = setTimeout(() => root.classList.remove('naik'), 10000);
+});
 // kolom teks dilewati supaya keyboard tidak tertutup lagi saat layar berubah ukuran
 document.addEventListener('click', (e) => { if (!e.target.closest('input,#penuh')) goFull(); }, true);
 $('penuh').onclick = () => {
@@ -240,6 +247,7 @@ document.addEventListener('touchmove', (e) => { if (e.touches.length > 1) e.prev
 
 // ---------- tampilan ----------
 const PILIHAN = [
+  ['Subtitle YouTube', 'subtitle', 'subtitle', [['mati', 'Mati'], ['nyala', 'Nyala']]],
   ['Lampu', 'lamp', 'model', [['teater', 'Teater'], ['warna', 'Warna-warni'], ['neon', 'Neon'], ['mati', 'Mati']]],
   ['Gerak lampu', 'lamp', 'gerak', [['acak', 'Kerlip acak'], ['jalan', 'Berjalan'], ['ganti', 'Bergantian']]],
   ['Kecepatan', 'lamp', 'laju', [['sedang', 'Sedang'], ['lambat', 'Lambat'], ['cepat', 'Cepat']]],
@@ -261,13 +269,13 @@ function renderExt() {
   if (!$('x-sl').firstChild) $('x-sl').append(...EXT_SL.map((s) => s.row));
   for (const s of EXT_SL) if (document.activeElement !== s.input) { s.input.value = x[s.k] ?? 0; s.input.style.setProperty('--v', s.input.value + '%'); }
 }
-const TABS = [['mic', 'Mic'], ['cari', 'Cari lagu'], ['antre', 'Antrean'], ['tema', 'Tema']];
+const TABS = [['mic', 'Mic', 'mic'], ['cari', 'Cari lagu', 'find'], ['antre', 'Antrean', 'list'], ['tema', 'Tema', 'theme']];
 function render() {
   document.documentElement.dataset.theme = S.theme;
   $('app').style.setProperty('--me', `var(--s${me.color})`);
   document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.documentElement).getPropertyValue('--bg');
   TABS.forEach(([id]) => { $('t-' + id).hidden = id !== tab; });
-  $('nav').replaceChildren(...TABS.map(([id, n]) => el('button', { 'aria-current': id === tab ? 'page' : null, onclick: () => { tab = id; render(); scrollTo(0, 0); if (id === 'cari') checkKey(); } }, n)));
+  $('nav').replaceChildren(...TABS.map(([id, n, ic]) => el('button', { 'aria-current': id === tab ? 'page' : null, onclick: () => { tab = id; render(); scrollTo(0, 0); if (id === 'cari') checkKey(); } }, el('i', null, icon(ic)), n)));
   $('langsung').textContent = S.direct === false ? 'Pakai suara langsung di TV (delay lebih pendek)' : 'Mic tidak bersuara di TV? Pakai suara biasa';
   $('perbarui').hidden = !S.update;
   $('versi').textContent = S.version ? `Versi 1.${S.version} terpasang di TV. ${S.update ? 'Ada versi baru, pasang lewat tombol di atas.' : ''}` : '';
@@ -277,7 +285,7 @@ function render() {
   renderResults();
   renderQueue();
   $('pilihan').replaceChildren(...PILIHAN.flatMap(([judul, t, k, opsi]) => {
-    const now = t === 'lamp' ? (S.lamp || {})[k] || opsi[0][0] : S.wave || 'garis';
+    const now = (t === 'lamp' ? (S.lamp || {})[k] : S[t]) || opsi[0][0];
     return [el('div', { class: 'lbl' }, judul), el('div', { class: 'opsi' }, ...opsi.map(([v, n]) => el('button', { class: v === now ? 'pill on' : 'pill', onclick: () => send({ t, k, v }) }, n)))];
   }));
   $('temas').replaceChildren(...THEMES.map(([id, n]) => el('button', { class: 'tema backdrop', 'data-theme': id, 'aria-pressed': String(id === S.theme), onclick: () => send({ t: 'theme', theme: id }) }, el('span', { class: 'serif' }, n), id === S.theme ? el('span', { class: 'd' }, 'Dipakai') : null)));

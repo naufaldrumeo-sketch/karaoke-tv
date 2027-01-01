@@ -14,6 +14,9 @@ function el(tag, props, ...kids) {
 }
 
 const ICONS = {
+  mic: '<rect x="9" y="3.5" width="6" height="11" rx="3" stroke-width="2"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" stroke-width="2"/>',
+  list: '<path d="M9 7h10M9 12h10M9 17h10M5 7h.01M5 12h.01M5 17h.01" stroke-width="2.2"/>',
+  theme: '<path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.4 0 2-.9 2-1.800 0-1.4-1.1-1.7-1.100-2.7 0-.9.7-1.500 1.700-1.500h2.4c2 0 3.500-1.4 3.500-3.500C20.500 6.800 16.700 3.500 12 3.5z" stroke-width="1.800"/><path d="M7.5 11h.01M10.500 7.500h.01M15 7.800h.01" stroke-width="2.6"/>',
   play: '<path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/>',
   pause: '<path d="M8.5 6v12M15.5 6v12" stroke-width="3.4"/>',
   skip: '<path d="M6 6v12l9-6z" fill="currentColor"/><path d="M18 6v12" stroke-width="2.6"/>',

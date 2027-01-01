@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#2A0C17">
+<link rel="icon" type="image/png" href="/ikon.png">
 <title>Karaoke TV Family &amp; Friends</title>
 <link rel="stylesheet" href="base.css">
 <style>
@@ -20,7 +21,16 @@ button{cursor:pointer;background:none;border:0;padding:0}
 button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 .pill{border:1px solid var(--acc);border-radius:32px;color:var(--acc);min-height:46px;padding:0 20px;font-size:17px;white-space:nowrap}
 .pill.on{background:var(--acc);color:var(--onacc);font-weight:500}
-#a-btn .pill{padding:0 4px}
+#laptop .opsi,#pilihan .opsi{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:8px 0 14px}
+#pilihan .opsi:has(>:nth-child(3):last-child){grid-template-columns:repeat(3,1fr)}
+#laptop .opsi .pill,#pilihan .opsi .pill{padding:0 4px;font-size:16px}
+#laptop .pill{white-space:normal;font-size:15px;min-height:44px}
+#x-dev{grid-template-columns:1fr!important}
+#ekstra{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 0}
+#ekstra .pill{white-space:normal;font-size:15px;padding:0 6px}
+#a-btn .pill{padding:0 4px;display:flex;align-items:center;justify-content:center}
+#a-btn .pill[hidden]{display:none}
+#a-btn svg{width:26px;height:26px}
 .ik{width:46px;height:46px;flex:none;border:1px solid var(--acc);border-radius:50%;color:var(--acc);display:grid;place-items:center}
 .ik svg{width:26px;height:26px}
 .pad{padding-left:28px;padding-right:28px}
@@ -50,6 +60,9 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-of
 nav{background:var(--bg);display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);flex:none}
 nav button{height:68px;font-size:17px;color:var(--mut);border-top:2px solid transparent;margin-top:-1px}
 nav [aria-current=page]{color:var(--acc);border-color:var(--acc)}
+/* layar penuh: sisakan ruang untuk pemberitahuan bawaan browser di bawah */
+:root:fullscreen nav{padding-bottom:max(64px,env(safe-area-inset-bottom))}
+:root:fullscreen #pesan{bottom:148px}
 /* mic */
 #t-mic .orb{position:relative;width:min(200px,22vh);aspect-ratio:1;border-radius:50%}
 .orb i{position:absolute;inset:14%;border-radius:50%;border:1px solid var(--me);opacity:.5;will-change:transform}
@@ -138,7 +151,12 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
       <div class="lbl" id="m-lat" style="font-size:15px"></div>
       <div class="lbl" id="m-out" style="font-size:12px;text-align:center;padding:0 28px"></div>
     </div>
-    <div class="kartu" style="padding-top:4px;padding-bottom:6px"><div id="preset" role="group" aria-label="Efek suara"></div><div id="sliders"></div></div>
+    <div class="kartu" style="padding-top:4px;padding-bottom:6px"><div id="preset" role="group" aria-label="Efek suara"></div><div id="sliders"></div><div id="ekstra"></div></div>
+    <div class="kartu" id="laptop" style="margin-top:12px">
+      <div class="lbl">Mic laptop (receiver)</div><div class="lbl" id="x-err" style="font-size:14px"></div>
+      <div class="opsi" id="x-dev"></div>
+      <div id="x-atur" hidden><div class="opsi" id="x-preset"></div><div id="x-sl"></div></div>
+    </div>
   </section>
   <section id="t-cari" class="f1 col" hidden>
     <form id="cform" class="kartu">
@@ -159,13 +177,14 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
     <div class="kartu">
       <div class="lbl" id="a-lbl"></div>
       <div class="serif run" id="a-now" style="font-size:36px"></div>
-      <div id="a-btn" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding-top:14px"><button class="pill on" id="b-play"></button><button class="pill" id="b-again">Ulangi</button><button class="pill" id="b-skip">Lewati</button><button class="pill" id="b-stop">Stop</button><button class="pill" id="b-full" style="grid-column:1/-1"></button></div>
+      <div id="a-btn" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding-top:14px"><button class="pill on" id="b-play"></button><button class="pill" id="b-again" aria-label="Ulangi"></button><button class="pill" id="b-skip" aria-label="Lewati"></button><button class="pill" id="b-stop" aria-label="Stop"></button><button class="pill" id="b-full" style="grid-column:1/-1"></button><button class="pill" id="b-qr" style="grid-column:1/-1"></button></div>
       <div class="sl" style="margin-top:8px"><label for="music">Musik</label><input id="music" type="range" min="0" max="100"></div>
     </div>
     <div class="f1 scroll"><div class="kartu"><div class="lbl" id="a-q"></div><div id="antre"></div></div></div>
   </section>
   <section id="t-tema" class="f1 scroll" style="padding:14px 18px 20px" hidden>
     <button class="pill on big" id="perbarui" hidden style="margin-bottom:22px">Pasang versi baru di TV</button>
+    <div class="kartu" id="pilihan" style="margin:0 0 12px"></div>
     <div class="kartu" style="margin:0 0 18px"><div class="serif" style="font-size:30px">Tema</div>
     <div class="lbl" style="line-height:1.4">Berlaku untuk TV dan semua HP yang tersambung.</div></div>
     <div id="temas"></div>

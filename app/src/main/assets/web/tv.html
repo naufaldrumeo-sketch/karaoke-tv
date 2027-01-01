@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" type="image/png" href="/ikon.png">
 <title>Karaoke TV Family &amp; Friends</title>
 <link rel="stylesheet" href="base.css">
 <style>
@@ -21,6 +22,27 @@ html,body{height:100%;overflow:hidden}
 .penuh #vid{left:0;top:0;width:1920px;height:1080px}
 .penuh #vid::after{display:none}
 .idle #vid{visibility:hidden}
+/* bohlam teater di luar video; hanya opacity 3 lapisan yang bergerak supaya ringan di TV */
+#lampu,#lampu>div{position:absolute;inset:0;pointer-events:none}
+#lampu i{position:absolute;width:14px;height:14px;margin:-7px;border-radius:50%;color:var(--acc);background:currentColor}
+#lampu[data-model=neon] i{border-radius:4px}
+#lampu>div:first-child i{opacity:.25}
+#lampu>div+div{--t:1.2s;will-change:opacity}
+#lampu>div+div i{box-shadow:0 0 14px 3px currentColor}
+#lampu[data-laju=lambat]>div+div{--t:2.4s}
+#lampu[data-laju=cepat]>div+div{--t:.6s}
+#lampu[data-gerak=acak]>div+div{animation:kerlip var(--t) ease-in-out infinite}
+#lampu[data-gerak=acak]>div:nth-child(3){animation-duration:calc(var(--t)*1.35);animation-delay:-.6s}
+#lampu[data-gerak=acak]>div:nth-child(4){animation-duration:calc(var(--t)*1.7);animation-delay:-1.3s}
+#lampu[data-gerak=jalan]>div+div{animation:kejar var(--t) linear infinite}
+#lampu[data-gerak=jalan]>div:nth-child(3){animation-delay:calc(var(--t)*-2/3)}
+#lampu[data-gerak=jalan]>div:nth-child(4){animation-delay:calc(var(--t)/-3)}
+#lampu[data-gerak=ganti]>div+div{animation:ganti var(--t) linear infinite}
+#lampu[data-gerak=ganti]>div:nth-child(3){animation-delay:calc(var(--t)/-2)}
+@keyframes kerlip{0%,100%{opacity:1}50%{opacity:0}}
+@keyframes kejar{0%,33%{opacity:1}34%,100%{opacity:0}}
+@keyframes ganti{0%,49%{opacity:1}50%,100%{opacity:0}}
+.cari #lampu,.penuh #lampu,#lampu[data-model=mati]{display:none}
 /* menunggu */
 #idle{display:flex}
 #idle .kiri{flex:1;min-width:0;padding:88px 64px 72px 96px;display:flex;flex-direction:column;justify-content:space-between}
@@ -35,14 +57,14 @@ html,body{height:100%;overflow:hidden}
 #singers .n{font-size:56px;flex:none}
 #singers canvas{width:344px;flex:1;min-height:20px}
 #singers.rapat{gap:12px}#singers.rapat .n{font-size:34px}
-#hint{position:absolute;left:1512px;top:706px;width:344px;font-size:28px;line-height:1.35}
+#hint{position:absolute;left:1512px;top:684px;width:344px;font-size:28px;line-height:1.35}
 #judul{position:absolute;left:64px;bottom:32px;width:1392px;display:flex;align-items:baseline;gap:36px}
 #judul h1{margin-top:0;font-weight:500;flex:0 1 auto;min-width:0}
 #judul div{font-size:36px;max-width:420px;flex:none}
-#next{position:absolute;left:1512px;bottom:56px;width:344px;font-size:28px}
-#next .isi{display:flex;align-items:center;gap:16px;margin-top:8px}
-#next .th{width:136px;flex:none}
-#next .t{font-size:32px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#next{position:absolute;left:1500px;bottom:32px;width:368px;font-size:23px;padding:14px 16px;border:1px solid var(--line);border-radius:24px;background:rgba(0,0,0,.22)}
+#next .isi{display:flex;align-items:center;gap:14px;margin-top:10px}
+#next .th{width:112px;flex:none;border-radius:10px}
+#next .t{flex:1;min-width:0;font-size:28px;line-height:1.25}
 /* cari */
 #cari .kb{position:absolute;left:96px;top:64px;width:624px}
 #q{font-size:84px;height:112px;border-bottom:1px solid var(--acc);direction:rtl;text-align:left;overflow:hidden;white-space:nowrap}
@@ -72,6 +94,13 @@ html,body{height:100%;overflow:hidden}
 #menu{position:absolute;left:51px;bottom:36px;width:1418px;height:156px;padding:8px;gap:4px;display:grid;grid-template-columns:repeat(7,1fr);border:1px solid var(--line);border-radius:28px;overflow:hidden;isolation:isolate}
 /* lapisan kaca: warna panel tembus pandang, tetap jalan di WebView lama */
 #menu::before{content:"";position:absolute;inset:0;background:var(--panel);opacity:.6;z-index:-1}
+#siap,#tutup,#keys div,#hasil>div,#h-menu,#vol>span,#menu>div,#ajak{cursor:pointer}
+#hint{text-align:center}#hint span{display:block;border:2px solid var(--acc);border-radius:32px;color:var(--acc);padding:10px 0;margin-bottom:12px}#tutup{font-size:28px;border:2px solid var(--acc);border-radius:32px;color:var(--acc);padding:6px 24px}
+#siap{text-decoration:underline;text-underline-offset:8px}
+*{-webkit-tap-highlight-color:transparent}
+#vol{display:flex;align-items:center;justify-content:space-between;border:2px solid var(--line);border-radius:32px;padding:4px}
+#vol>span{display:flex;align-items:center;justify-content:center;width:52px;height:46px;margin:0;padding:0;border:0;border-radius:50%;background:var(--acc);color:var(--onacc);font-size:34px}
+#v-txt{font-size:26px;color:var(--ink)}
 #menu div{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:28px;white-space:nowrap}
 #menu svg{width:52px;height:52px}
 #menu .f{border-radius:20px;background:var(--card);color:var(--cardink);font-weight:500}
@@ -102,15 +131,15 @@ html,body{height:100%;overflow:hidden}
   </section>
   <section id="main" class="scr" hidden>
     <div id="singers"></div>
-    <div id="hint" class="mut">OK: menu, tambah orang<br>Atas/bawah: volume musik</div>
+    <div id="hint" class="mut"><span id="h-menu">Menu &amp; tambah orang</span><div id="vol"><span id="v-min">−</span><div id="v-txt"></div><span id="v-plus">+</span></div></div>
     <div id="judul"><h1 class="serif run" id="jt" style="margin:0"></h1><div id="ja" class="clip"></div></div>
     <div id="next"></div>
     <div id="menu" hidden></div>
-    <div id="ajak" hidden><div class="serif" style="font-size:44px;line-height:1.1">Pindai untuk ikut bernyanyi</div><div id="qr3"></div><div><div id="alamat2" style="font-weight:500"></div>Pakai WiFi yang sama. Kalau ada peringatan keamanan, pilih Lanjutan, lalu lanjutkan.</div><div>Tekan Kembali untuk menutup</div></div>
+    <div id="ajak" hidden><div class="serif" style="font-size:44px;line-height:1.1">Pindai untuk ikut bernyanyi</div><div id="qr3"></div><div><div id="alamat2" style="font-weight:500"></div>Pakai WiFi yang sama. Kalau ada peringatan keamanan, pilih Lanjutan, lalu lanjutkan.</div><div>Tekan Kembali, atau tombol QR di HP, untuk menutup</div></div>
   </section>
   <section id="cari" class="scr" hidden>
     <div class="kb">
-      <div class="mut" style="font-size:30px">Judul atau penyanyi</div>
+      <div style="display:flex;justify-content:space-between;align-items:center"><div class="mut" style="font-size:30px">Judul atau penyanyi</div><div id="tutup">✕ Tutup</div></div>
       <div id="q" class="serif"><bdi></bdi></div>
       <div id="keys"></div>
     </div>
@@ -118,7 +147,7 @@ html,body{height:100%;overflow:hidden}
     <div class="res"><div id="ket" class="mut"></div><div id="hasil"></div></div>
     <div id="sedang"></div>
   </section>
-  <div id="vid"><div id="yt"></div></div>
+  <div id="vid"><div id="yt"></div><div id="lampu"></div></div>
   <div id="toast" hidden role="status"></div>
 </div>
 </div>

@@ -21,9 +21,10 @@ Update: 31 Des 2026. Status: versi pertama selesai dibangun, lolos uji otomatis 
 - Dibahas: beda mode Chat dan Code, cara hubungkan GitHub, pemakaian token (kuota sama, Code cenderung lebih boros)
 - Repo karaoke-tv ternyata bisa dipasang di chat biasa dengan akses push (berhasil 09:56). Catatan di atas soal "tidak bisa push" sudah tidak berlaku. point.md di-push ke main
 
-## Sedang dibahas (1 Jan 2027)
-- User minta lampu kelap-kelip di sekeliling video, mockup dulu sebelum menguji 1.23. Mockup: A bohlam teater, B lampu hias warna-warni, C neon; gerak berjalan/bergantian/kerlip acak; tiga kecepatan. Menunggu pilihan user, belum ada di aplikasi
-- Batasan: lampu di luar video (pemutar YouTube tidak boleh ditimpa), tidak tampil saat layar penuh, hanya animasi opacity supaya ringan di TV
+## Versi 1.24: lampu di sekeliling video (sudah dikerjakan, BELUM di-push)
+- User memilih mockup: A bohlam teater, kerlip acak, kecepatan sedang. Warna ikut tema
+- Di luar video, tidak tampil di layar penuh dan layar cari; hanya opacity 3 lapisan yang dianimasikan supaya ringan
+- Perlu dicek di TV asli: apakah angka delay "proses" naik atau suara tersendat karena animasi
 
 ## Keputusan user
 - Untuk pribadi/keluarga. TV Android/Google TV, HP campur Android dan iPhone
@@ -109,3 +110,9 @@ Update: 31 Des 2026. Status: versi pertama selesai dibangun, lolos uji otomatis 
 1. User memasang APK di TV dan membuat API key YouTube
 2. Uji di TV + 1 Android + 1 iPhone, catat angka delay
 3. Perbaiki berdasarkan hasil uji
+
+## 1.25 (1 Jan 2027)
+- Aturan user: setiap update diterapkan ke versi Windows dan Android TV
+- TV: lampu (model, gerak, kecepatan), 4 model equalizer, tombol QR dari HP, panel Berikutnya, tombol volume, ikon tombol pemutar, peredam dengung kuat
+- Khusus Windows: mic receiver, Delay rendah, port cadangan, ikon jendela
+- Belum diuji di TV

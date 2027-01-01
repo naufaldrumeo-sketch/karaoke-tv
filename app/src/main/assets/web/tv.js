@@ -2,7 +2,7 @@
 const TV = { 'X-TV': '1' };
 const KEYS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 const MAX_PEERS = 8;
-const S = { now: null, queue: [], playing: false, theme: store.get('theme', 'beludru'), music: store.get('music', 60) };
+const S = { now: null, queue: [], playing: false, theme: store.get('theme', 'beludru'), music: store.get('music', 60), lamp: { model: 'teater', gerak: 'acak', laju: 'sedang', ...store.get('lampu', {}) }, wave: store.get('wave', 'garis') };
 const cari = { open: false, q: '', zone: 'keys', x: 0, y: 0, i: 0, list: [], note: '' };
 const peers = new Map();
 const menu = { open: false, i: 0 };
@@ -42,14 +42,15 @@ const singerVar = (c) => `var(--s${c})`;
 
 function render() {
   document.documentElement.dataset.theme = S.theme;
+  drawLamps();
   if (!S.now) S.full = false;
   $('stage').className = cari.open ? (S.now ? 'cari' : 'cari idle') : !S.now ? 'idle' : S.full ? 'penuh' : '';
   $('idle').hidden = cari.open || !!S.now;
   $('main').hidden = cari.open || !S.now;
   $('cari').hidden = !cari.open;
 
-  const people = [...peers.values()].filter((p) => p.ready);
-  $('siap').textContent = S.queue.length ? `${S.queue.length} lagu di antrean. Tekan panah atas untuk memutar, OK untuk cari lagu.` : people.length ? 'Tekan OK di remote untuk cari lagu. Sudah bergabung:' : 'Belum ada HP yang bergabung. Tekan OK untuk cari lagu dengan remote.';
+  const people = [...peers.values()].filter((p) => p.ready).concat(ext.on ? [ext] : []);
+  $('siap').textContent = S.queue.length ? `${S.queue.length} lagu di antrean. Tekan panah atas untuk memutar, OK untuk cari lagu.` : people.length ? 'Ketuk di sini atau tekan OK untuk cari lagu. Sudah bergabung:' : 'Belum ada HP yang bergabung. Ketuk di sini atau tekan OK untuk cari lagu.';
   $('names').replaceChildren(...people.map((p) => el('span', { style: 'color:' + singerVar(p.color) }, p.name)));
 
   if (S.now) {
@@ -59,19 +60,44 @@ function render() {
     runText($('jt'), t, 'sweep');
     $('ja').textContent = S.now.sub || '';
     const n = S.queue[0];
+    if (n) runText(nextTitle, n.title);
     $('next').replaceChildren(...(n ? [
       el('div', { class: 'mut clip' }, 'Berikutnya, ', el('span', { style: n.color == null ? 'color:var(--ink)' : 'color:' + singerVar(n.color) }, n.by)),
-      el('div', { class: 'isi' }, thumb(n.id), el('div', { class: 'serif t' }, n.title)),
-      S.queue[1] ? el('div', { class: 'mut clip', style: 'margin-top:6px' }, 'lalu ' + S.queue[1].title) : null
-    ].filter(Boolean) : [el('div', { class: 'mut' }, 'Antrean kosong')]));
+      el('div', { class: 'isi' }, thumb(n.id), nextTitle)
+    ] : [el('div', { class: 'mut' }, 'Antrean kosong')]));
   }
   renderMenu();
+  $('v-txt').textContent = 'Musik ' + S.music;
   $('singers').className = people.length > 3 ? 'rapat' : '';
   $('singers').replaceChildren(...people.map((p) => el('div', null, el('div', { class: 'serif n clip', style: 'color:' + singerVar(p.color) }, p.name), p.strip ? p.canvas : null)));
   if (cari.open) renderCari();
   broadcast();
 }
 
+// ---------- lampu di sekeliling video: lapisan dasar redup + lapisan yang menyala ----------
+const NEON = ['#ff2bd6', '#22d3ee'], WARNA = ['#ff5a5a', '#ffd23f', '#4ade80', '#60a5fa'];
+let lampKey;
+function drawLamps() {
+  const { model, gerak, laju } = S.lamp, box = $('lampu');
+  Object.assign(box.dataset, { model, gerak, laju });
+  if (lampKey === model + gerak) return;
+  lampKey = model + gerak;
+  const W = 1392, H = 783, J = 28, at = [];
+  const line = (n, x0, y0, x1, y1, side) => { for (let i = 0; i < n; i++) at.push([x0 + (x1 - x0) * (i + 0.5) / n, y0 + (y1 - y0) * (i + 0.5) / n, side]); };
+  line(26, -J, -J, W + J, -J, 0); line(15, W + J, -J, W + J, H + J, 1);
+  line(26, W + J, H + J, -J, H + J, 0); line(15, -J, H + J, -J, -J, 1);
+  const layers = [[], [], [], []];
+  at.forEach(([x, y, side], i) => {
+    const color = model === 'neon' ? `color:${NEON[side]};width:${side ? 8 : 57}px;height:${side ? 57 : 8}px;margin:${side ? '-28px -4px' : '-4px -28px'}`
+      : model === 'warna' ? 'color:' + WARNA[i % 4] : '';
+    const dot = `<i style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;${color}"></i>`;
+    layers[0].push(dot);
+    layers[1 + (gerak === 'jalan' ? i % 3 : gerak === 'ganti' ? i % 2 : Math.floor(Math.random() * 3))].push(dot);
+  });
+  box.innerHTML = layers.map((l) => `<div>${l.join('')}</div>`).join('');
+}
+
+const nextTitle = el('div', { class: 'serif t run' });
 // ---------- menu pemutar ----------
 const MENU = [
   ['pause', 'Jeda', () => togglePlay()],
@@ -98,6 +124,7 @@ function invite(on) {
   $('ajak').hidden = !on;
   clearTimeout(inviteTimer);
   if (on) inviteTimer = setTimeout(() => invite(false), 90000);
+  broadcast();
 }
 
 let menuTimer;
@@ -108,7 +135,7 @@ function renderMenu() {
   if (!menu.open) return;
   $('menu').replaceChildren(...MENU.map(([ic, name], i) => {
     const paused = i === 0 && !S.playing;
-    return el('div', { class: i === menu.i ? 'f' : '' }, icon(paused ? 'play' : ic), paused ? (S.stopped ? 'Putar' : 'Lanjutkan') : name);
+    return el('div', { class: i === menu.i ? 'f' : '', onclick: () => { menu.i = i; tvKey('ok'); } }, icon(paused ? 'play' : ic), paused ? (S.stopped ? 'Putar' : 'Lanjutkan') : name);
   }));
 }
 function menuKey(k) {
@@ -129,14 +156,14 @@ function renderCari() {
   const f = (x, y) => (cari.zone === 'keys' && cari.x === x && cari.y === y ? 'f' : '');
   const wide = (x) => cari.zone === 'keys' && cari.y === 6 && Math.floor(cari.x / 2) === x;
   $('keys').replaceChildren(
-    ...[...KEYS].map((k, i) => el('div', { class: f(i % 6, Math.floor(i / 6)) }, k)),
-    ...['Spasi', 'Hapus', 'Cari'].map((k, i) => el('div', { class: 'w' + (i === 2 ? ' go' : '') + (wide(i) ? ' f' : '') }, k)));
+    ...[...KEYS].map((k, i) => el('div', { class: f(i % 6, Math.floor(i / 6)), onclick: () => tapKey(i % 6, Math.floor(i / 6)) }, k)),
+    ...['Spasi', 'Hapus', 'Cari'].map((k, i) => el('div', { class: 'w' + (i === 2 ? ' go' : '') + (wide(i) ? ' f' : ''), onclick: () => tapKey(i * 2, 6) }, k)));
   $('ket').textContent = cari.note || (cari.list.length ? 'Versi karaoke di YouTube' : 'Hasil pencarian muncul di sini');
   const from = Math.max(0, Math.min(cari.i - 2, cari.list.length - 5));
   $('hasil').replaceChildren(...cari.list.slice(from, from + 5).map((s, k) => {
     const on = cari.zone === 'list' && from + k === cari.i;
     const queued = S.queue.some((q) => q.id === s.id) || (S.now && S.now.id === s.id);
-    return el('div', { class: on ? 'f' : '' },
+    return el('div', { class: on ? 'f' : '', onclick: () => { Object.assign(cari, { zone: 'list', i: from + k }); tvKey('ok'); } },
       thumb(s.id),
       el('div', { class: 'l' }, on ? runText(el('div', { class: 'serif t run' }), s.title) : el('div', { class: 'serif t clip' }, s.title), el('div', { class: 's clip' }, tag(s), s.sub)),
       queued ? el('div', { class: 'o' }, 'Dipilih') : on ? el('div', { class: 'o' }, 'OK untuk pilih') : null);
@@ -247,7 +274,7 @@ setInterval(() => {
 const send = (p, m) => { if (p.dc && p.dc.readyState === 'open') p.dc.send(JSON.stringify(m)); };
 const tell = (text) => { toast(text, 6000); peers.forEach((p) => send(p, { t: 'msg', text })); };
 function broadcast() {
-  const m = { t: 'state', now: S.now, queue: S.queue, playing: S.playing, stopped: S.stopped, full: S.full, theme: S.theme, music: S.music, p: progress, update: !!release, version: info ? info.version : 0, direct: !info || info.direct };
+  const m = { t: 'state', now: S.now, queue: S.queue, playing: S.playing, stopped: S.stopped, full: S.full, invite: !$('ajak').hidden, theme: S.theme, windows: !!(info && info.windows), ext: info && info.windows ? { ...S.ext, on: ext.on, list: ext.list, error: ext.error } : null, lamp: S.lamp, wave: S.wave, music: S.music, p: progress, update: !!release, version: info ? info.version : 0, direct: !info || info.direct };
   peers.forEach((p) => send(p, m));
 }
 
@@ -327,7 +354,7 @@ async function join({ id, req }) {
 function applyFx(p) {
   if (p.strip) p.strip.fx(p.native ? { ...p.fx, volume: 0 } : p.fx);
   if (!p.native) return;
-  const f = p.fx, d = { volume: 75, echo: 0, delay: 0, gema: 0, bass: 50, treble: 50 };
+  const f = p.fx, d = { volume: 75, echo: 0, delay: 0, gema: 0, bass: 50, treble: 50, kuat: 0, cepat: 0 };
   const v = [f.preset || 'Asli', ...Object.keys(d).map((k) => Number(f[k] ?? d[k]) || 0)];
   api('/api/fx?id=' + p.cid, TV, v.join(',')).catch(() => {});
 }
@@ -364,6 +391,10 @@ function command(p, m) {
       broadcast();
       break;
     case 'theme': setTheme(m.theme); break;
+    case 'invite': if (S.now) { if (m.on) setFull(false); invite(!!m.on); } break;
+    case 'lamp': if (m.k in S.lamp) { S.lamp[m.k] = String(m.v); store.set('lampu', S.lamp); render(); } break;
+    case 'ext': for (const [k, v] of Object.entries(m.set || {})) if (k in S.ext) S.ext[k] = v; store.set('ext', S.ext); setExt(); break;
+    case 'wave': S.wave = String(m.v); store.set('wave', S.wave); render(); break;
     case 'music':
       setMusic(m.v | 0);
       break;
@@ -387,7 +418,31 @@ function setTheme(id) {
   render();
 }
 
-// gelombang suara penyanyi
+// mic/receiver yang dicolok ke laptop: tampil seperti satu peserta
+const ext = { cid: 'laptop', name: 'Mic laptop', color: 2, native: true, strip: true, on: false, list: [], error: '', level: 0, hist: new Array(36).fill(0), canvas: el('canvas', { width: 344, height: 110 }) };
+S.ext = { dev: '', preset: 'Asli', volume: 75, echo: 0, gema: 0, bass: 50, treble: 50, ...store.get('ext', {}) };
+async function setExt() {
+  const x = S.ext;
+  try {
+    const r = await api('/api/ext', TV, JSON.stringify({ dev: x.dev, fx: [x.preset, x.volume, x.echo, 35, x.gema, x.bass, x.treble] }));
+    Object.assign(ext, { on: !!r.dev, list: r.list, error: r.error });
+  } catch (e) { ext.error = 'Mic laptop belum bisa diatur, coba lagi.'; }
+  render();
+}
+
+// gelombang suara penyanyi: hist berisi level 0..1, lebar kanvas 344
+const WAVES = {
+  garis: (g, h, H) => h.forEach((v, i) => { const t = Math.max(4, v * H); g.fillRect(i * 9.6, (H - t) / 2, 3, t); }),
+  balok: (g, h, H) => h.slice(-16).forEach((v, i) => { for (let n = 0; n <= v * (H - 6) / 9; n++) g.fillRect(i * 21.6, H - 6 - n * 9, 16, 6); }),
+  gelombang: (g, h, H) => {
+    const x = (i) => i * 344 / (h.length - 1);
+    g.beginPath();
+    h.forEach((v, i) => g.lineTo(x(i), H / 2 - Math.max(2, v * H / 2)));
+    for (let i = h.length - 1; i >= 0; i--) g.lineTo(x(i), H / 2 + Math.max(2, h[i] * H / 2));
+    g.fill();
+  },
+  titik: (g, h, H) => h.forEach((v, i) => { if (i % 2) return; g.beginPath(); g.arc(i * 9.6 + 5, H / 2, 3 + v * Math.min(H / 2 - 3, 8), 0, 7); g.fill(); })
+};
 let ink = {};
 function waves() {
   if ($('main').hidden) return;
@@ -395,22 +450,22 @@ function waves() {
     const css = getComputedStyle(document.documentElement);
     ink = { theme: S.theme, c: [0, 1, 2, 3].map((i) => css.getPropertyValue('--s' + i)) };
   }
-  peers.forEach((p) => {
+  [...peers.values(), ...(ext.on ? [ext] : [])].forEach((p) => {
     p.hist.shift();
     p.hist.push(p.native ? p.level || 0 : p.strip ? p.strip.level() : 0);
     const g = p.canvas.getContext('2d'), H = p.canvas.height;
     g.clearRect(0, 0, 344, H);
     g.fillStyle = ink.c[p.color];
-    p.hist.forEach((v, i) => { const h = Math.max(4, v * H); g.fillRect(i * 9.6, (H - h) / 2, 3, h); });
+    WAVES[S.wave in WAVES ? S.wave : 'garis'](g, p.hist, H);
   });
 }
 setInterval(waves, 50);
 let mics = { out: 0, mics: {} };
 (async function meter() {
-  if ([...peers.values()].some((p) => p.native)) {
+  if (ext.on || [...peers.values()].some((p) => p.native)) {
     try {
       mics = await api('/api/mics', TV);
-      peers.forEach((p) => { const m = mics.mics[p.cid]; p.level = m ? Math.min(1, m[0] * 1.3) : 0; if (m) p.diag = `, jaringan putus ${m[2]}, dengung ${m[3]}`; if (m) p.fill = p.fill ? p.fill * 0.9 + m[1] * 0.1 : m[1]; });
+      [...peers.values(), ext].forEach((p) => { const m = mics.mics[p.cid]; p.level = m ? Math.min(1, m[0] * 1.3) : 0; if (m) p.diag = `, jaringan putus ${m[2]}, dengung ${m[3]}`; if (m) p.fill = p.fill ? p.fill * 0.9 + m[1] * 0.1 : m[1]; });
     } catch (e) { /* dicoba lagi */ }
   }
   setTimeout(meter, 100);
@@ -452,6 +507,7 @@ async function doSearch() {
   render();
 }
 
+const tapKey = (x, y) => { Object.assign(cari, { zone: 'keys', x, y }); tvKey('ok'); };
 function searchKey(k) {
   const c = cari;
   if (k === 'back') { c.open = false; return; }
@@ -524,12 +580,24 @@ addEventListener('keydown', (e) => {
   if (k) { e.preventDefault(); tvKey(k); }
 });
 
+// laptop tanpa remote: bisa diklik
+$('h-menu').onclick = () => tvKey('ok');
+$('v-min').onclick = () => { setMusic(S.music - 5); render(); };
+$('v-plus').onclick = () => { setMusic(S.music + 5); render(); };
+$('ajak').onclick = () => invite(false);
+
+// layar sentuh (tablet)
+$('siap').onclick = () => tvKey(S.queue.length ? 'up' : 'ok');
+$('tutup').onclick = () => tvKey('back');
+
 // ---------- mulai ----------
 async function refreshInfo() {
   try {
     const i = await api('/api/info', TV);
     if (!info || i.ip !== info.ip || i.ready !== info.ready || i.port !== info.port || i.problem !== info.problem) {
       info = i;
+      if (i.windows) setExt();  // mic laptop hanya ada di versi Windows
+      else $('h-menu').textContent = 'OK: menu & tambah orang';
       $('versi').textContent = 'Versi 1.' + i.version;
       if (i.ready) {
         const url = `https://${i.ip}:${i.port}`;
@@ -577,3 +645,4 @@ async function checkRelease() {
     }
   }
 })();
+

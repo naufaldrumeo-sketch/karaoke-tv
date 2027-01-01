@@ -239,6 +239,28 @@ renderFull();
 document.addEventListener('touchmove', (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
 
 // ---------- tampilan ----------
+const PILIHAN = [
+  ['Lampu', 'lamp', 'model', [['teater', 'Teater'], ['warna', 'Warna-warni'], ['neon', 'Neon'], ['mati', 'Mati']]],
+  ['Gerak lampu', 'lamp', 'gerak', [['acak', 'Kerlip acak'], ['jalan', 'Berjalan'], ['ganti', 'Bergantian']]],
+  ['Kecepatan', 'lamp', 'laju', [['sedang', 'Sedang'], ['lambat', 'Lambat'], ['cepat', 'Cepat']]],
+  ['Equalizer mic', 'wave', 'wave', [['garis', 'Garis'], ['balok', 'Balok'], ['gelombang', 'Gelombang'], ['titik', 'Titik']]]
+];
+const kirimExt = (k, v) => send({ t: 'ext', set: k === 'preset' ? { preset: v, ...PRESETS[v] } : { [k]: v } });
+const EXT_SL = [['volume', 'Mic'], ['echo', 'Echo'], ['gema', 'Gema'], ['bass', 'Bass'], ['treble', 'Treble']].map(([k, n]) => {
+  const input = el('input', { type: 'range', min: 0, max: 100, 'aria-label': n, oninput: () => input.style.setProperty('--v', input.value + '%'), onchange: () => kirimExt(k, +input.value) });
+  return { k, input, row: el('div', { class: 'sl' }, el('label', null, n), input) };
+});
+function renderExt() {
+  $('laptop').hidden = !S.ext;
+  const x = S.ext || { list: [] };
+  const pill = (on, label, k, v) => el('button', { class: on ? 'pill on' : 'pill', onclick: () => kirimExt(k, v) }, label);
+  $('x-err').textContent = x.error || '';
+  $('x-dev').replaceChildren(pill(!x.on, 'Mati', 'dev', ''), ...x.list.map((n) => pill(x.on && x.dev === n, n, 'dev', n)));
+  $('x-atur').hidden = !x.on;
+  $('x-preset').replaceChildren(...['Asli', 'Studio', 'Konser', 'Radio', 'Robot'].map((n) => pill(x.preset === n, n, 'preset', n)));
+  if (!$('x-sl').firstChild) $('x-sl').append(...EXT_SL.map((s) => s.row));
+  for (const s of EXT_SL) if (document.activeElement !== s.input) { s.input.value = x[s.k] ?? 0; s.input.style.setProperty('--v', s.input.value + '%'); }
+}
 const TABS = [['mic', 'Mic'], ['cari', 'Cari lagu'], ['antre', 'Antrean'], ['tema', 'Tema']];
 function render() {
   document.documentElement.dataset.theme = S.theme;
@@ -250,8 +272,14 @@ function render() {
   $('perbarui').hidden = !S.update;
   $('versi').textContent = S.version ? `Versi 1.${S.version} terpasang di TV. ${S.update ? 'Ada versi baru, pasang lewat tombol di atas.' : ''}` : '';
   renderMic();
+  renderExt();
+  if (S.windows !== ekstraWindows) { ekstraWindows = S.windows; renderFx(); }
   renderResults();
   renderQueue();
+  $('pilihan').replaceChildren(...PILIHAN.flatMap(([judul, t, k, opsi]) => {
+    const now = t === 'lamp' ? (S.lamp || {})[k] || opsi[0][0] : S.wave || 'garis';
+    return [el('div', { class: 'lbl' }, judul), el('div', { class: 'opsi' }, ...opsi.map(([v, n]) => el('button', { class: v === now ? 'pill on' : 'pill', onclick: () => send({ t, k, v }) }, n)))];
+  }));
   $('temas').replaceChildren(...THEMES.map(([id, n]) => el('button', { class: 'tema backdrop', 'data-theme': id, 'aria-pressed': String(id === S.theme), onclick: () => send({ t: 'theme', theme: id }) }, el('span', { class: 'serif' }, n), id === S.theme ? el('span', { class: 'd' }, 'Dipakai') : null)));
 }
 
@@ -295,7 +323,7 @@ function syncMusic(from) {
   });
 }
 
-let fxTimer = 0;
+let fxTimer = 0, ekstraWindows;
 function pushFx() {
   if (!fxTimer) fxTimer = setTimeout(() => { fxTimer = 0; save(); send({ t: 'fx', fx: me.fx }); }, 60);
 }
@@ -311,6 +339,8 @@ function renderFx() {
       i.style.setProperty('--v', i.value + '%'); pushFx(); };
     return el('div', { class: 'sl' }, el('label', { for: 'fx-' + k }, n), i);
   }));
+  $('ekstra').replaceChildren(...[['kuat', 'Peredam dengung kuat'], ...(S.windows ? [['cepat', 'Delay rendah']] : [])].map(([k, n]) =>
+    el('button', { class: me.fx[k] ? 'pill on' : 'pill', 'aria-pressed': String(!!me.fx[k]), onclick: () => { me.fx[k] = me.fx[k] ? 0 : 1; renderFx(); pushFx(); } }, n)));
 }
 renderFx();
 
@@ -465,10 +495,13 @@ function renderQueue() {
   runText($('a-now'), S.now ? S.now.title : '', 'sweep');
   $('a-now').style.setProperty('--p', S.p + '%');
   $('a-btn').hidden = !S.now && !S.queue.length;
-  $('b-again').hidden = $('b-skip').hidden = $('b-stop').hidden = $('b-full').hidden = !S.now;
+  $('b-again').hidden = $('b-skip').hidden = $('b-stop').hidden = $('b-full').hidden = $('b-qr').hidden = !S.now;
+  $('b-qr').textContent = S.invite ? 'Tutup QR' : 'Tampilkan QR di layar';
   $('b-full').textContent = S.full ? 'Keluar dari layar penuh' : 'Layar penuh di TV';
   $('b-play').style.gridColumn = S.now ? '' : '1/-1';
-  $('b-play').textContent = !S.now ? 'Putar antrean' : S.playing ? 'Jeda' : S.stopped ? 'Putar' : 'Lanjut';
+  const main = !S.now ? 'Putar antrean' : S.playing ? 'Jeda' : S.stopped ? 'Putar' : 'Lanjut';
+  $('b-play').replaceChildren(icon(S.playing ? 'pause' : 'play'));
+  $('b-play').setAttribute('aria-label', main);
   syncMusic();
   $('a-q').textContent = S.queue.length ? 'Berikutnya' : 'Antrean kosong. Buka Cari lagu untuk menambah.';
   // gambar ulang hanya kalau isinya berubah, supaya thumbnail tidak berkedip
@@ -484,8 +517,16 @@ $('b-again').onclick = () => send({ t: 'again' });
 $('m-play').onclick = () => send({ t: 'play' });
 $('b-skip').onclick = $('m-skip').onclick = () => send({ t: 'skip' });
 $('b-full').onclick = () => send({ t: 'full', on: !S.full });
+$('b-qr').onclick = () => {
+  if (S.invite) return history.state === 'qr' ? history.back() : send({ t: 'invite', on: false });
+  if (history.state !== 'qr') history.pushState('qr', '');
+  send({ t: 'invite', on: true });
+};
+// tombol Kembali di HP menutup QR, bukan keluar dari halaman
+addEventListener('popstate', () => { if (S.invite) send({ t: 'invite', on: false }); });
 $('b-stop').onclick = () => send({ t: 'stop' });
 $('m-skip').append(icon('skip'));
+for (const n of ['again', 'skip', 'stop']) $('b-' + n).append(icon(n));
 musicSlider('music');
 $('langsung').onclick = () => send({ t: 'direct', on: S.direct === false });
 $('perbarui').onclick = () => { send({ t: 'update' }); say('TV mengunduh versi baru. Setelah itu, konfirmasi pemasangan dengan remote.', 8000); };

@@ -321,7 +321,7 @@ final class Server {
         if (in == null) throw new Fail(404, "notfound");
         String ext = name.substring(name.indexOf('.') + 1);
         String type = ext.equals("html") ? "text/html; charset=utf-8" : ext.equals("css") ? "text/css; charset=utf-8"
-                : ext.equals("js") ? "text/javascript; charset=utf-8" : ext.equals("woff2") ? "font/woff2" : "application/octet-stream";
+                : ext.equals("js") ? "text/javascript; charset=utf-8" : ext.equals("woff2") ? "font/woff2" : ext.equals("png") ? "image/png" : "application/octet-stream";
         send(out, 200, type, all(in), ext.equals("woff2"));
     }
 

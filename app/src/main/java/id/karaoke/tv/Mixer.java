@@ -108,7 +108,7 @@ final class Mixer {
             written = w;
         }
 
-        /** Urutan: preset, volume, echo, delay, gema, bass, treble (0..100). */
+        /** Urutan: preset, volume, echo, delay, gema, bass, treble (0..100), peredam kuat (0/1). */
         void fx(String[] p) {
             float[] v = new float[7];
             for (int i = 1; i < 7; i++) {
@@ -119,6 +119,7 @@ final class Mixer {
                 }
             }
             float g = v[1] <= .75f ? (v[1] / .75f) * (v[1] / .75f) : 1 + (v[1] - .75f) * 12;
+            guard.strong = p.length > 7 && p[7].trim().equals("1");
             mode = p[0].equals("Radio") ? 1 : p[0].equals("Robot") ? 2 : 0;
             set = new float[]{g, (v[5] - .5f) * 24, (v[6] - .5f) * 24, v[2] * .6f, .08f + v[3] * .52f, v[4] * .5f};
         }
@@ -219,6 +220,7 @@ final class Mixer {
         private double last;
         private float env, gate = 1, duck = 1;
         private int hold;
+        volatile boolean strong;                                 // hanya suara dekat mic yang lolos
         volatile int cuts;                                      // berapa kali dengung dipotong, untuk diagnosis
 
         Guard(int rate) {
@@ -237,9 +239,9 @@ final class Mixer {
             for (int i = 0; i < notch.length; i++) if (left[i] > 0) x = notch[i].run(x);
             float a = Math.abs(x);
             env = a > env ? a : env * .9995f;
-            if (env > .006f) hold = rate / 4;
+            if (env > (strong ? .035f : .006f)) hold = rate / 4;
             else if (hold > 0) hold--;
-            gate += hold > 0 ? (1 - gate) * .02f : (.06f - gate) * .0003f;   // buka 1 ms, tutup pelan
+            gate += hold > 0 ? (1 - gate) * .02f : ((strong ? .02f : .06f) - gate) * (strong ? .0006f : .0003f);   // buka 1 ms, tutup pelan
             return x * gate * duck;
         }
 

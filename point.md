@@ -132,3 +132,4 @@ Update: 31 Des 2026. Status: versi pertama selesai dibangun, lolos uji otomatis 
 - 1.39: tab efek Custom; geser slider efek otomatis pindah ke Custom, template tetap asli
 - 1.40: tombol efek jadi grid 3x2
 - 1.41: kurangi kresek: cadangan otomatis & perata saat paket telat (Windows), pembatas volume, peredam kuat tidak memotong suara pelan
+- 1.42: desis mic laptop (Windows) dibisukan saat tidak bernyanyi

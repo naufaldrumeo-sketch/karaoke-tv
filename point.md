@@ -19,6 +19,10 @@ Update: 31 Des 2026. Status: versi pertama selesai dibangun, lolos uji otomatis 
 - Setiap poin diskusi dicatat di berkas ini
 - Nama aplikasi: Karaoke TV Family & Friends (sejak versi 1.4). Logo: Karaoke = Bodoni Moda, "TV" besar = Limelight (papan teater art deco), "Family & Friends" = Damion (tulisan tangan santai). User minta ketiganya beda font (versi 1.6)
 
+## Sedang dibahas (1 Jan 2027)
+- User minta lampu kelap-kelip di sekeliling video, mockup dulu sebelum menguji 1.23. Mockup: A bohlam teater, B lampu hias warna-warni, C neon; gerak berjalan/bergantian/kerlip acak; tiga kecepatan. Menunggu pilihan user, belum ada di aplikasi
+- Batasan: lampu di luar video (pemutar YouTube tidak boleh ditimpa), tidak tampil saat layar penuh, hanya animasi opacity supaya ringan di TV
+
 ## Fitur yang sudah ada
 - HP masuk lewat QR (nama, warna), kode 4 angka, bisa masuk tanpa mic
 - Efek mic: Asli, Studio, Konser, Radio, Robot + Echo, Delay, Gema, Bass, Treble

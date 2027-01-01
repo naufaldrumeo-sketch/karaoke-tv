@@ -10,6 +10,7 @@ const PRESETS = {
 };
 const me = Object.assign({ cid: Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join(''), name: '', color: 0, fx: { preset: 'Asli', volume: 75, ...PRESETS.Asli } }, store.get('me', {}));
 const TAB = Math.random().toString(36).slice(2);
+if (me.fx.preset === 'Sendiri') Object.assign(me.fx, { preset: 'Asli', custom: 1 });
 // Sekali saja: setelan lama kembali ke Asli murni (tanpa echo, gema, bass, treble), volume tetap
 if (me.asli !== 1) { Object.assign(me.fx, PRESETS.Asli, { preset: 'Asli' }); me.asli = 1; store.set('me', me); }
 const save = () => store.set('me', me);
@@ -329,14 +330,22 @@ function pushFx() {
   if (!fxTimer) fxTimer = setTimeout(() => { fxTimer = 0; save(); send({ t: 'fx', fx: me.fx }); }, 60);
 }
 function renderFx() {
-  $('preset').replaceChildren(...Object.keys(PRESETS).map((n) => el('button', { 'aria-pressed': String(n === me.fx.preset), onclick: () => { Object.assign(me.fx, PRESETS[n], { preset: n }); renderFx(); pushFx(); } }, n)));
+  // me.fx.preset tetap menentukan karakter suara (Radio/Robot); me.fx.custom hanya menandai slider sudah diubah
+  const tabFx = (n, on, set) => el('button', { 'data-fx': n, 'aria-pressed': String(!!on), onclick: () => { Object.assign(me.fx, set()); renderFx(); pushFx(); } }, n);
+  $('preset').replaceChildren(
+    ...Object.keys(PRESETS).map((n) => tabFx(n, !me.fx.custom && n === me.fx.preset, () => ({ ...PRESETS[n], preset: n, custom: 0 }))),
+    tabFx('Custom', me.fx.custom, () => ({ ...me.custom, custom: 1 })));
   $('sliders').replaceChildren(...SLIDERS.map(([k, n]) => {
     if (k === 'music') return el('div', { class: 'sl' }, el('label', { for: 'music2' }, n), musicSlider('music2'));
     const i = el('input', { id: 'fx-' + k, type: 'range', min: 0, max: 100, value: me.fx[k], style: `--v:${me.fx[k]}%` });
     i.oninput = () => {
       me.fx[k] = Number(i.value);
-      // Asli selalu berarti tanpa efek; begitu digeser, namanya bukan Asli lagi
-      if (k !== 'volume' && me.fx.preset === 'Asli') { me.fx.preset = 'Sendiri'; $('preset').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', 'false')); }
+      // begitu efek digeser, pindah ke Custom; nilai template tidak pernah ikut berubah
+      if (k !== 'volume') {
+        me.fx.custom = 1;
+        me.custom = Object.fromEntries(['preset', ...Object.keys(PRESETS.Asli)].map((x) => [x, me.fx[x]]));
+        $('preset').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.fx === 'Custom')));
+      }
       i.style.setProperty('--v', i.value + '%'); pushFx(); };
     return el('div', { class: 'sl' }, el('label', { for: 'fx-' + k }, n), i);
   }));

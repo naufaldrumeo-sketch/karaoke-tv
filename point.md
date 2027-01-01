@@ -122,3 +122,4 @@ Update: 31 Des 2026. Status: versi pertama selesai dibangun, lolos uji otomatis 
 - 1.29/1.30: tombol menu HP naik saat layar penuh, ruang bawah diisi hiasan (pilihan A)
 - Aturan user: setiap update Android TV langsung dirilis tanpa menunggu diminta
 - 1.31: logo KaraokeTV Family & Friends di bawah menu HP
+- 1.32: tombol QR pindah ke tab Mic (di bawah kartu judul), logo bawah menu dilonggarkan

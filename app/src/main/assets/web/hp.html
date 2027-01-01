@@ -28,6 +28,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-of
 #x-dev{grid-template-columns:1fr!important}
 #ekstra{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 0}
 #ekstra .pill{white-space:normal;font-size:15px;padding:0 6px}
+#b-qr[hidden]{display:none}
 #a-btn .pill{padding:0 4px;display:flex;align-items:center;justify-content:center}
 #a-btn .pill[hidden]{display:none}
 #a-btn svg{width:26px;height:26px}
@@ -64,8 +65,9 @@ nav svg{width:22px;height:22px}
 nav [aria-current=page]{color:var(--acc);font-weight:500}
 nav [aria-current=page] i{background:var(--acc);color:var(--onacc)}
 /* layar penuh: tombol naik supaya tidak tertutup pemberitahuan browser; ruang di bawahnya diisi logo */
-#alas{display:none;flex:none;height:64px;align-items:center;justify-content:center;background:var(--bg);border-top:1px solid var(--line);font-size:23px}
-#alas i{display:inline;margin:0 0 0 10px}
+#alas{display:none;flex:none;height:76px;align-items:center;justify-content:center;background:var(--bg);border-top:1px solid var(--line);font-size:23px}
+#alas b{margin-left:.04em}
+#alas i{display:inline;margin:0 0 0 14px}
 :root:fullscreen #alas{display:flex}
 :root:fullscreen #pesan{bottom:148px}
 /* mic */
@@ -149,6 +151,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
     <div class="kartu">
       <div style="display:flex;align-items:center;gap:10px"><div style="flex:1;min-width:0"><div class="serif run" id="m-now" style="font-size:30px"></div><div class="lbl clip" id="m-sub"></div></div><button class="ik" id="m-play"></button><button class="ik" id="m-skip" aria-label="Lewati lagu"></button></div>
     </div>
+    <button class="pill" id="b-qr" style="margin:10px 14px 0;flex:none" hidden></button>
     <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:12px 0">
       <button class="orb" id="orb" aria-label="Mic"><i></i><i></i><i></i><b><svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><rect x="11.5" y="3.5" width="9" height="16" rx="4.5"/><path d="M6.5 15.5a9.5 9.5 0 0 0 19 0M16 25v4M11.5 29h9"/></svg></b></button>
       <div class="serif" id="m-title" style="font-size:30px"></div>
@@ -182,7 +185,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
     <div class="kartu">
       <div class="lbl" id="a-lbl"></div>
       <div class="serif run" id="a-now" style="font-size:36px"></div>
-      <div id="a-btn" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding-top:14px"><button class="pill on" id="b-play"></button><button class="pill" id="b-again" aria-label="Ulangi"></button><button class="pill" id="b-skip" aria-label="Lewati"></button><button class="pill" id="b-stop" aria-label="Stop"></button><button class="pill" id="b-full" style="grid-column:1/-1"></button><button class="pill" id="b-qr" style="grid-column:1/-1"></button></div>
+      <div id="a-btn" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding-top:14px"><button class="pill on" id="b-play"></button><button class="pill" id="b-again" aria-label="Ulangi"></button><button class="pill" id="b-skip" aria-label="Lewati"></button><button class="pill" id="b-stop" aria-label="Stop"></button><button class="pill" id="b-full" style="grid-column:1/-1"></button></div>
       <div class="sl" style="margin-top:8px"><label for="music">Musik</label><input id="music" type="range" min="0" max="100"></div>
     </div>
     <div class="f1 scroll"><div class="kartu"><div class="lbl" id="a-q"></div><div id="antre"></div></div></div>

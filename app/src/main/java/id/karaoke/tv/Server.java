@@ -340,7 +340,7 @@ final class Server {
         checkCode(r.head.get("x-kode"));
         switch (r.method + " " + r.path) {
             case "POST /api/join": return join(r.body);
-            case "GET /api/search": return search(r.query.get("q"));
+            case "GET /api/search": return search(r.query.get("q"), "1".equals(r.query.get("asli")));
             case "GET /api/video": return video(r.query.get("id"));
             case "GET /api/info": return "{\"key\":" + (host.get("key") != null) + "}";
             case "POST /api/key":
@@ -458,7 +458,7 @@ final class Server {
                 SynchronousQueue<String> slot = waiting.get(r.query.get("id"));
                 if (slot != null) slot.offer(r.body, 2, TimeUnit.SECONDS);
                 return "{}";
-            case "GET /api/search": return search(r.query.get("q"));
+            case "GET /api/search": return search(r.query.get("q"), "1".equals(r.query.get("asli")));
             case "GET /api/release":
                 return fetch("https://api.github.com/repos/" + REPO + "/releases/latest");
             case "POST /api/direct":
@@ -474,18 +474,19 @@ final class Server {
 
     // ---------- YouTube ----------
 
-    private String search(String q) throws IOException, Fail {
+    private String search(String q, boolean asli) throws IOException, Fail {
         q = q == null ? "" : q.trim().replaceAll("\\s+", " ").toLowerCase(Locale.ROOT);
         if (q.isEmpty() || q.length() > 100) throw new Fail(400, "query");
-        String hit = cache.get(q);
+        String ck = (asli ? "asli:" : "") + q;
+        String hit = cache.get(ck);
         if (hit != null) return hit;
         String key = host.get("key");
         if (key == null) throw new Fail(428, "nokey");
-        String words = q.contains("karaoke") ? q : q + " karaoke";
+        String words = asli || q.contains("karaoke") ? q : q + " karaoke";
         String json = fetch("https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true"
                 + "&maxResults=20&fields=items(id/videoId,snippet(title,channelTitle))"
                 + "&q=" + URLEncoder.encode(words, "UTF-8") + "&key=" + key);
-        cache.put(q, json);
+        cache.put(ck, json);
         return json;
     }
 

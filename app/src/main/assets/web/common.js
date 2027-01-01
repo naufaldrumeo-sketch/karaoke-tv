@@ -100,7 +100,7 @@ const toSong = (id, title, channel) => ({ id, title: cleanTitle(title), sub: dec
 const parseSearch = (j) => (j.items || []).filter((i) => i.id && i.id.videoId)
   .map((i) => toSong(i.id.videoId, i.snippet.title, i.snippet.channelTitle));
 const thumb = (id, size = 'mqdefault') => el('img', { class: 'th', src: `https://i.ytimg.com/vi/${id}/${size}.jpg`, alt: '', onerror: (e) => { e.target.style.visibility = 'hidden'; } });
-const tag = (s) => el('span', { class: s.ok ? 'tag' : 'tag ragu' }, s.ok ? 'Karaoke' : 'Belum tentu karaoke');
+const tag = (s) => s.asli ? '' : el('span', { class: s.ok ? 'tag' : 'tag ragu' }, s.ok ? 'Karaoke' : 'Belum tentu karaoke');
 
 /** Menunggu alamat jaringan terkumpul, supaya cukup sekali bertukar pesan. */
 const gathered = (pc, ms) => new Promise((ok) => {

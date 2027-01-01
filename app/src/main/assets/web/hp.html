@@ -105,6 +105,8 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
 #antre .th{width:92px;flex:none}
 #antre .row .t{font-size:19px}
 #antre .row .s{font-size:15px}
+#jenis{display:flex;margin-top:12px;border:1px solid var(--acc);border-radius:30px;padding:3px}
+#jenis .pill{flex:1;border:0;min-height:38px}
 #t-cari .row{gap:12px}
 #t-cari .row .t{font-size:19px}
 #t-cari .row .s{font-size:15px}
@@ -170,6 +172,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
     <form id="cform" class="kartu">
       <label class="lbl" for="q">Judul atau penyanyi</label>
       <div style="display:flex;gap:14px;align-items:flex-end;margin-top:6px"><input id="q" class="field" style="font-size:20px;height:46px" placeholder="Contoh: sakit gigi" type="text" enterkeyhint="search" autocomplete="off"><button class="pill on">Cari</button></div>
+      <div id="jenis" role="group" aria-label="Jenis lagu"><button type="button" class="pill on" aria-pressed="true">Karaoke</button><button type="button" class="pill" aria-pressed="false">Lagu asli</button></div>
     </form>
     <div class="f1 scroll"><div class="kartu"><div id="cnote" class="lbl" style="line-height:1.4"></div><div id="hasil"></div>
       <form id="kform" class="col" hidden style="padding-top:20px;gap:12px">

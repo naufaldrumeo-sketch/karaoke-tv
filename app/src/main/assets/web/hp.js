@@ -435,6 +435,15 @@ $('kform').onsubmit = async (e) => {
     checkKey();
   } catch (x) { say(x.message === 'badkey' ? 'API key tidak sesuai. Salin utuh tanpa spasi.' : reason(x)); }
 };
+let asli = false; // false: cari versi karaoke
+[...$('jenis').children].forEach((b, i, all) => {
+  b.onclick = () => {
+    if (asli === !!i) return;
+    asli = !!i;
+    all.forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); });
+    if ($('q').value.trim()) $('cform').requestSubmit();
+  };
+});
 $('cform').onsubmit = async (e) => {
   e.preventDefault();
   const q = $('q').value.trim();
@@ -448,7 +457,11 @@ $('cform').onsubmit = async (e) => {
     if (id) {
       const v = await api('/api/video?id=' + id, head());
       results = [toSong(id, v.title, v.author_name)];
-    } else results = parseSearch(await api('/api/search?q=' + encodeURIComponent(q), head()));
+    } else {
+      const mode = asli, list = parseSearch(await api('/api/search?q=' + encodeURIComponent(q) + (mode ? '&asli=1' : ''), head()));
+      if (mode !== asli) return; // pilihan sudah diganti, hasil lama dibuang
+      results = list.map((s) => ({ ...s, asli: mode }));
+    }
     $('cnote').textContent = results.length ? '' : 'Tidak ada hasil. Coba kata lain.';
   } catch (x) {
     $('cnote').textContent = reason(x);

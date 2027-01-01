@@ -226,6 +226,29 @@ final class Mixer {
         private int same;                                       // sudah berapa blok nada murni ini bertahan
         private double last;
         private float env, gate = 1, duck = 1;
+        // penggeser frekuensi 4 Hz (anti-feedback panggung): dua rantai all-pass berbeda fase 90 derajat
+        private static final double[][] HILBERT = {{.6923878, .9360654322959, .9882295226860, .9987488452737},
+                {.4021921162426, .8561710882420, .9722909545651, .9952884791278}};
+        private final double[][][] hx = new double[2][4][2], hy = new double[2][4][2];
+        private double real, phase;
+
+        private float shift(float in) {
+            double[] v = {in, in};
+            for (int s = 0; s < 2; s++)
+                for (int i = 0; i < 4; i++) {
+                    double y = HILBERT[s][i] * HILBERT[s][i] * (v[s] + hy[s][i][1]) - hx[s][i][1] + 1e-20;
+                    hx[s][i][1] = hx[s][i][0];
+                    hx[s][i][0] = v[s];
+                    hy[s][i][1] = hy[s][i][0];
+                    hy[s][i][0] = y;
+                    v[s] = y;
+                }
+            double out = real * Math.cos(phase) + v[1] * Math.sin(phase);
+            real = v[0];
+            phase += 2 * Math.PI * 4 / rate;
+            if (phase > 2 * Math.PI) phase -= 2 * Math.PI;
+            return (float) out;
+        }
         private int hold;
         volatile boolean strong;                                 // hanya suara dekat mic yang lolos
         volatile int cuts;                                      // berapa kali dengung dipotong, untuk diagnosis
@@ -246,10 +269,11 @@ final class Mixer {
             for (int i = 0; i < notch.length; i++) if (left[i] > 0) x = notch[i].run(x);
             float a = Math.abs(x);
             env = a > env ? a : env * .9995f;
-            if (env > (strong ? (hold > 0 ? .018f : .035f) : .006f)) hold = rate / 4;
+            if (env > (strong ? (hold > 0 ? .011f : .022f) : .006f)) hold = rate / 4;
             else if (hold > 0) hold--;
             gate += hold > 0 ? (1 - gate) * .02f : ((strong ? .02f : .06f) - gate) * (strong ? .0006f : .0003f);   // buka 1 ms, tutup pelan
-            return x * gate * duck;
+            x *= gate * duck;
+            return strong ? shift(x) : x;
         }
 
         /** Dengung = satu nada murni yang diam di tempat. Suara orang selalu punya nada tambahan dan bergerak. */

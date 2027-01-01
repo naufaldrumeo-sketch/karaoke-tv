@@ -138,3 +138,4 @@ Update: 31 Des 2026. Status: versi pertama selesai dibangun, lolos uji otomatis 
 - 1.45: Windows menguras penyangga berlebih (delay tidak menumpuk)
 - 1.46: default anti delay/dengung (Asli, Mic 75, peredam kuat, delay rendah); card lagu tetap di atas pada tab Mic
 - 1.47: card lagu punya pembatas seperti menu bawah; isi tab Mic digulir di antaranya
+- 1.48: anti-storing ala panggung: geser frekuensi 4 Hz saat Peredam dengung kuat menyala; ambang peredam diturunkan (suara pelan tidak hilang)

@@ -41,6 +41,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-of
 .kartu .row:last-child{border:0}
 .f1{flex:1;min-height:0}
 .scroll{overflow-y:auto;-webkit-overflow-scrolling:touch}
+#app .scroll{padding-bottom:96px!important}
 .big{width:100%;min-height:62px;font-size:20px}
 .field:focus-visible{outline:0;border-bottom:2px solid var(--acc)}
 .field::placeholder{color:var(--mut);opacity:.7}
@@ -58,18 +59,19 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-of
 #warna span{display:block;width:100%;height:100%;border-radius:50%}
 .err{font-size:17px;line-height:1.4;color:var(--ink);background:var(--panel);padding:12px 16px}
 /* menu */
-nav{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);flex:none}
+nav{display:grid;grid-template-columns:repeat(4,1fr);flex:none;position:relative;z-index:4;margin:-78px 14px calc(10px + env(safe-area-inset-bottom));border:1px solid color-mix(in srgb,#fff 22%,transparent);border-radius:24px;background:var(--panel);background:linear-gradient(160deg,color-mix(in srgb,#fff 14%,transparent),color-mix(in srgb,var(--panel) 34%,transparent) 55%);-webkit-backdrop-filter:blur(14px) saturate(170%);backdrop-filter:blur(14px) saturate(170%);box-shadow:inset 0 1px 0 #ffffff40,0 10px 28px #0007}
 nav button{height:66px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:13px;color:var(--mut)}
 nav i{display:grid;place-items:center;width:56px;height:30px;border-radius:16px}
 nav svg{width:22px;height:22px}
 nav [aria-current=page]{color:var(--acc);font-weight:500}
 nav [aria-current=page] i{background:var(--acc);color:var(--onacc)}
 /* layar penuh: tombol naik supaya tidak tertutup pemberitahuan browser; ruang di bawahnya diisi logo */
-#alas{display:none;flex:none;height:76px;align-items:center;justify-content:center;border-top:1px solid var(--line);font-size:23px}
+#alas{display:none;flex:none;height:76px;align-items:center;justify-content:center;font-size:23px}
 #alas b{margin-left:.04em}
 #alas i{display:inline;margin:0 0 0 14px}
 :root:fullscreen #alas{display:flex}
-:root:fullscreen #pesan{bottom:148px}
+:root:fullscreen nav{margin-bottom:0}
+:root:fullscreen #pesan{bottom:164px}
 /* mic */
 #t-mic .orb{position:relative;width:min(200px,22vh);aspect-ratio:1;border-radius:50%}
 .orb i{position:absolute;inset:14%;border-radius:50%;border:1px solid var(--me);opacity:.5;will-change:transform}
@@ -98,10 +100,10 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
 #antre .buka:active{opacity:.6}
 /* iPhone tidak punya layar penuh: halamannya yang digulir, supaya bilah browser mengecil sendiri */
 .gulir body{height:auto}
-.gulir #app{height:auto;min-height:calc(100lvh + 1px);padding-bottom:calc(69px + env(safe-area-inset-bottom))}
+.gulir #app{height:auto;min-height:calc(100lvh + 1px);padding-bottom:calc(86px + env(safe-area-inset-bottom))}
 .gulir #app .f1{min-height:auto}
-.gulir #app .scroll{overflow:visible}
-.gulir nav{background:var(--bg);position:fixed;left:0;right:0;bottom:0;z-index:4}
+.gulir #app .scroll{overflow:visible;padding-bottom:20px!important}
+.gulir nav{position:fixed;left:14px;right:14px;bottom:calc(10px + env(safe-area-inset-bottom));margin:0;z-index:4}
 #antre .th{width:92px;flex:none}
 #antre .row .t{font-size:19px}
 #antre .row .s{font-size:15px}
@@ -121,7 +123,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
 .tema .serif{font-size:32px;display:block}
 .tema[aria-pressed=true]{outline:2px solid var(--acc);outline-offset:3px}
 .tema .d{position:absolute;right:20px;top:50%;translate:0 -50%;background:var(--acc);color:var(--onacc);border-radius:20px;padding:6px 16px;font-size:16px}
-#pesan{position:fixed;left:20px;right:20px;bottom:calc(88px + env(safe-area-inset-bottom));background:var(--acc);color:var(--onacc);padding:14px 20px;font-size:17px;line-height:1.35;font-weight:500;z-index:5;max-width:520px;margin:auto}
+#pesan{position:fixed;left:20px;right:20px;bottom:calc(100px + env(safe-area-inset-bottom));background:var(--acc);color:var(--onacc);padding:14px 20px;font-size:17px;line-height:1.35;font-weight:500;z-index:5;max-width:520px;margin:auto}
 </style>
 </head>
 <body>

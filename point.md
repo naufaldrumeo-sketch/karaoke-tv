@@ -126,3 +126,4 @@ Update: 31 Des 2026. Status: versi pertama selesai dibangun, lolos uji otomatis 
 - 1.33: tombol di tab Mic diberi nama "Tambah penyanyi"
 - 1.34: latar tema di HP diteruskan sampai bawah (di belakang menu dan logo)
 - 1.35: Cari lagu di HP punya saklar Karaoke / Lagu asli (&asli=1)
+- 1.36: menu bawah HP jadi kartu melayang efek kaca

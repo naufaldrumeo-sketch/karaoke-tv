@@ -8,11 +8,13 @@ const PRESETS = {
   Radio: { echo: 10, delay: 15, gema: 5, bass: 15, treble: 80 },
   Robot: { echo: 30, delay: 10, gema: 20, bass: 60, treble: 45 }
 };
-const me = Object.assign({ cid: Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join(''), name: '', color: 0, fx: { preset: 'Asli', volume: 75, ...PRESETS.Asli } }, store.get('me', {}));
+const me = Object.assign({ cid: Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join(''), name: '', color: 0, fx: { preset: 'Asli', volume: 75, ...PRESETS.Asli, kuat: 1, cepat: 1 } }, store.get('me', {}));
 const TAB = Math.random().toString(36).slice(2);
 if (me.fx.preset === 'Sendiri') Object.assign(me.fx, { preset: 'Asli', custom: 1 });
 // Sekali saja: setelan lama kembali ke Asli murni (tanpa echo, gema, bass, treble), volume tetap
 if (me.asli !== 1) { Object.assign(me.fx, PRESETS.Asli, { preset: 'Asli' }); me.asli = 1; store.set('me', me); }
+// Sekali saja: setelan baku paling aman dari delay dan dengung (tanpa efek, Mic 75, peredam kuat, delay rendah)
+if (me.std !== 1) { Object.assign(me.fx, PRESETS.Asli, { preset: 'Asli', custom: 0, volume: 75, kuat: 1, cepat: 1 }); me.std = 1; store.set('me', me); }
 const save = () => store.set('me', me);
 let code = /^#\d{4}$/.test(location.hash) ? location.hash.slice(1) : store.get('code', '');
 let S = { now: null, queue: [], playing: false, theme: 'beludru', music: 60, p: 0 };

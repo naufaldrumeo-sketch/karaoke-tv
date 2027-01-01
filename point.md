@@ -136,3 +136,4 @@ Update: 31 Des 2026. Status: versi pertama selesai dibangun, lolos uji otomatis 
 - 1.43: suara keras tidak pecah: pembatas volume utuh menggantikan pemotongan puncak (distorsi uji 4,7% -> 0,06%)
 - 1.44: cadangan suara Windows maks 8 ms dan cepat menyusut (delay kembali rendah)
 - 1.45: Windows menguras penyangga berlebih (delay tidak menumpuk)
+- 1.46: default anti delay/dengung (Asli, Mic 75, peredam kuat, delay rendah); card lagu tetap di atas pada tab Mic

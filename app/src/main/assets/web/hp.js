@@ -497,7 +497,7 @@ function renderQueue() {
   $('a-now').style.setProperty('--p', S.p + '%');
   $('a-btn').hidden = !S.now && !S.queue.length;
   $('b-again').hidden = $('b-skip').hidden = $('b-stop').hidden = $('b-full').hidden = $('b-qr').hidden = !S.now;
-  $('b-qr').textContent = S.invite ? 'Tutup QR' : 'Tampilkan QR di layar';
+  $('b-qr').textContent = S.invite ? 'Tutup QR' : 'Tambah penyanyi';
   $('b-full').textContent = S.full ? 'Keluar dari layar penuh' : 'Layar penuh di TV';
   $('b-play').style.gridColumn = S.now ? '' : '1/-1';
   const main = !S.now ? 'Putar antrean' : S.playing ? 'Jeda' : S.stopped ? 'Putar' : 'Lanjut';

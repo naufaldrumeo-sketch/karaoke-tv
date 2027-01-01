@@ -119,3 +119,5 @@ Update: 31 Des 2026. Status: versi pertama selesai dibangun, lolos uji otomatis 
 - 1.26: nama channel kecil di atas judul lagu
 - 1.27: menu bawah HP pakai ikon
 - 1.28: pilihan Subtitle YouTube di menu Tema
+- 1.29/1.30: tombol menu HP naik saat layar penuh, ruang bawah diisi hiasan (pilihan A)
+- Aturan user: setiap update Android TV langsung dirilis tanpa menunggu diminta

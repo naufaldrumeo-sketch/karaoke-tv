@@ -63,10 +63,10 @@ nav i{display:grid;place-items:center;width:56px;height:30px;border-radius:16px}
 nav svg{width:22px;height:22px}
 nav [aria-current=page]{color:var(--acc);font-weight:500}
 nav [aria-current=page] i{background:var(--acc);color:var(--onacc)}
-nav{transition:padding-bottom .3s}
-/* layar penuh: sisakan ruang untuk pemberitahuan bawaan browser di bawah */
-:root.naik nav{padding-bottom:max(64px,env(safe-area-inset-bottom))}
-:root.naik #pesan{bottom:148px}
+/* layar penuh: tombol naik supaya tidak tertutup pemberitahuan browser; ruang di bawahnya diisi hiasan */
+:root:fullscreen nav::after{content:"Karaoke TV · Family & Friends";grid-column:1/-1;display:flex;align-items:center;justify-content:center;height:64px;border-top:1px solid var(--line);font:italic 19px Bodoni,serif;color:var(--acc);
+  background:radial-gradient(circle,var(--acc) 2.5px,transparent 3.5px) center 6px/24px 8px repeat-x,radial-gradient(circle,var(--acc) 2.5px,transparent 3.5px) center calc(100% - 6px)/24px 8px repeat-x}
+:root:fullscreen #pesan{bottom:148px}
 /* mic */
 #t-mic .orb{position:relative;width:min(200px,22vh);aspect-ratio:1;border-radius:50%}
 .orb i{position:absolute;inset:14%;border-radius:50%;border:1px solid var(--me);opacity:.5;will-change:transform}

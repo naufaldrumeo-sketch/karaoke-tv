@@ -226,13 +226,6 @@ function renderFull() {
   $('penuh').hidden = !canFull;
   $('penuh').textContent = wantFull ? 'Matikan layar penuh di HP ini' : 'Layar penuh di HP ini';
 }
-// Pemberitahuan "layar penuh" bawaan browser muncul di bawah: menu naik sebentar, lalu turun lagi.
-let turun;
-document.addEventListener('fullscreenchange', () => {
-  clearTimeout(turun);
-  root.classList.toggle('naik', !!document.fullscreenElement);
-  turun = setTimeout(() => root.classList.remove('naik'), 10000);
-});
 // kolom teks dilewati supaya keyboard tidak tertutup lagi saat layar berubah ukuran
 document.addEventListener('click', (e) => { if (!e.target.closest('input,#penuh')) goFull(); }, true);
 $('penuh').onclick = () => {

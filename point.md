@@ -124,3 +124,4 @@ Update: 31 Des 2026. Status: versi pertama selesai dibangun, lolos uji otomatis 
 - 1.31: logo KaraokeTV Family & Friends di bawah menu HP
 - 1.32: tombol QR pindah ke tab Mic (di bawah kartu judul), logo bawah menu dilonggarkan
 - 1.33: tombol di tab Mic diberi nama "Tambah penyanyi"
+- 1.34: latar tema di HP diteruskan sampai bawah (di belakang menu dan logo)

@@ -128,3 +128,4 @@ Update: 31 Des 2026. Status: versi pertama selesai dibangun, lolos uji otomatis 
 - 1.35: Cari lagu di HP punya saklar Karaoke / Lagu asli (&asli=1)
 - 1.36: menu bawah HP jadi kartu melayang efek kaca
 - 1.37: gaya menu bawah disamakan dengan kartu lain, tidak menimpa isi
+- 1.38: info delay di HP disembunyikan di balik tombol "Info delay"
